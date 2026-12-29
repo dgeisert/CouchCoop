@@ -1,0 +1,31 @@
+@font-face { font-family: Fredoka; src: url(/fonts/fredoka.ttf); font-display: swap; }
+@font-face { font-family: Nunito; src: url(/fonts/nunito.ttf); font-display: swap; }
+:root { --wall: #0f3b36; --deep: #0a2a27; --cream: #fff3dc; --lamp: #ffb631; --couch: #ff7a4d; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--wall); color: var(--cream); font: 600 18px/1.5 Nunito, system-ui, sans-serif; }
+header, main { width: min(1180px, 100% - 40px); margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px 28px; flex-wrap: wrap; padding: 22px 0; }
+a { color: inherit; }
+h1, h2, .mark, button, .play, dt { font-family: Fredoka, ui-rounded, sans-serif; font-weight: 600; }
+.mark { display: flex; align-items: center; gap: 10px; font-size: 26px; text-decoration: none; }
+h1 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.06; letter-spacing: -.01em; max-width: 17em; margin: clamp(24px, 5vw, 60px) 0 16px; text-wrap: balance; }
+.lead { font-size: 20px; margin: 0 0 clamp(28px, 4vw, 48px); max-width: 44em; }
+
+.join { display: flex; align-items: center; gap: 10px; }
+.join input { width: 7.2em; font: 600 20px Fredoka, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--deep); background: var(--cream); border: 0; border-radius: 12px; padding: 10px 14px; }
+.join input::placeholder { color: #8b8674; }
+button, .play { font-size: 20px; color: var(--deep); background: var(--lamp); border: 0; border-radius: 12px; padding: 10px 20px; cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover, .play:hover { background: #ffc75f; }
+:focus-visible { outline: 4px solid var(--couch); outline-offset: 3px; }
+
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 36px 28px; }
+.game { display: flex; flex-direction: column; align-items: flex-start; }
+.game img { display: block; width: 100%; height: auto; aspect-ratio: 63 / 50; object-fit: cover; border-radius: 18px; border: 8px solid var(--deep); }
+.game h2 { font-size: 26px; line-height: 1.15; margin: 18px 0 6px; }
+.game p { margin: 0 0 10px; } .game .facts { font-size: 16px; color: #b9d3c6; margin-bottom: 18px; } .game .play { margin-top: auto; }
+
+.ways { margin: clamp(48px, 7vw, 88px) 0 60px; padding: 28px 0 0; border-top: 4px solid var(--deep); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px 28px; }
+.ways dt { font-size: 21px; color: var(--lamp); } .ways dd { margin: 0; }
+
+.narrow { max-width: 520px; padding-bottom: 60px; } .narrow h1 { font-size: 40px; } .narrow .join { flex-wrap: wrap; margin-top: 24px; } .narrow .choices { display: grid; gap: 12px; justify-items: start; }
+@media (max-width: 620px) { header .join { width: 100%; } header .join input { flex: 1; width: auto; min-width: 0; } }

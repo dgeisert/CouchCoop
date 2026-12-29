@@ -1,0 +1,30 @@
+[
+  {
+    "id": "snowball",
+    "prefix": "sb-",
+    "title": "Snowball Battlegrounds",
+    "tagline": "Lead a whole squad into a snowball fight between up to four teams.",
+    "modes": ["Couch", "Online", "Single player"],
+    "players": "1 to 8 players",
+    "source": "../snowball-fight/web"
+  },
+  {
+    "id": "meowy",
+    "prefix": "mc-",
+    "title": "Meowy Christmas Dinner",
+    "tagline": "Cook Christmas dinner together while the cats try very hard to help.",
+    "modes": ["Couch", "Online", "Single player"],
+    "players": "1 to 8 players",
+    "source": "../GraceChristmas/web"
+  },
+  {
+    "id": "survivor",
+    "prefix": "cc-",
+    "title": "Survivor Dungeon Co-op",
+    "tagline": "Fight through a dungeon of monsters, picking upgrades between rooms.",
+    "modes": ["Couch", "Single player"],
+    "players": "1 to 8 players",
+    "note": "Needs Chrome or Edge on the big screen",
+    "source": "../SurvivorCoopParty/export/itch"
+  }
+]
