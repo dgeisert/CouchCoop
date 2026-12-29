@@ -32,8 +32,12 @@ for (const g of games) {
   await cp(from, to, { recursive: true, filter: clean });
   const page = join(to, 'index.html'), html = await readFile(page, 'utf8');
   if (!html.includes('</head>')) fail(`${g.title}: index.html has no </head>.`);
+  const tag = (kind) => `<script src="/switch.js" data-game="${g.id}" data-page="${kind}"></script>\n`;   // must run before the game's scripts
   // playtest-bridge.js exists only in TrAIner's preview
-  await writeFile(page, html.replace(/^.*playtest-bridge\.js.*\n/m, '').replace('</head>', `<script src="/play.js" data-game="${g.id}" defer></script>\n</head>`));
+  await writeFile(page, html.replace(/^.*playtest-bridge\.js.*\n/m, '').replace('</head>', `${tag('main')}<script src="/play.js" data-game="${g.id}" defer></script>\n</head>`));
+  const pad = join(to, 'controller.html'), padHtml = await readFile(pad, 'utf8');
+  if (!padHtml.includes('</head>')) fail(`${g.title}: controller.html has no </head>.`);
+  await writeFile(pad, padHtml.replace('</head>', `${tag('phone')}</head>`));
 }
 
 const cards = games.map((g) => `    <article class="game">
@@ -46,5 +50,7 @@ const cards = games.map((g) => `    <article class="game">
 const edit = async (f, fn) => writeFile(join(dist, f), fn(await readFile(join(dist, f), 'utf8')));
 await edit('index.html', (s) => s.replace('<!-- games -->', () => cards));
 await edit('play.js', (s) => s.replace('__SUPABASE_URL__', url).replace('__SUPABASE_PUBLISHABLE_KEY__', key));
-await writeFile(join(dist, 'data.js'), `export const RELAY = ${JSON.stringify(RELAY)};\nexport const GAMES = ${JSON.stringify(games.map(({ id, prefix, title }) => ({ id, prefix, title })))};\n`);
+const moves = games.map(({ id, prefix, title, modes }) => ({ id, prefix, title, couch: modes.includes('Couch'), online: modes.includes('Online'), solo: modes.includes('Single player') }));
+await edit('switch.js', (s) => s.replace("'__GAMES__'", () => JSON.stringify(moves)).replace('__RELAY__', RELAY));
+await writeFile(join(dist, 'data.js'), `export const RELAY = ${JSON.stringify(RELAY)};\nexport const GAMES = ${JSON.stringify(games.map(({ id, prefix, title }) => ({ id, prefix, title })))};\nexport const SUPABASE_URL = ${JSON.stringify(url)};\nexport const SUPABASE_KEY = ${JSON.stringify(key)};\n`);
 console.log(`Built dist/ with ${games.length} games. Play counts: ${url ? 'on' : 'off'}.`);

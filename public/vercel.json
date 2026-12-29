@@ -3,9 +3,11 @@
   "framework": null,
   "trailingSlash": true,
   "redirects": [
-    { "source": "/:path*", "has": [{ "type": "host", "value": "(www\\.)?couchcoop\\.ai|www\\.couchcoop\\.io" }], "destination": "https://couchcoop.io/:path*", "permanent": false },
-    { "source": "/play", "destination": "/", "permanent": false },
-    { "source": "/j/:code", "destination": "/join/?code=:code", "permanent": false }
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "couchcoop.ai" }], "destination": "https://couchcoop.io/$1", "permanent": false },
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "www.couchcoop.ai" }], "destination": "https://couchcoop.io/$1", "permanent": false },
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "www.couchcoop.io" }], "destination": "https://couchcoop.io/$1", "permanent": false },
+    { "source": "/play/", "destination": "/", "permanent": false },
+    { "source": "/j/:code/", "destination": "/join/?code=:code", "permanent": false }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }] },

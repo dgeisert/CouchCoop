@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your account: Couch Coop</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3b36">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header><a class="mark" href="/"><img src="/icon.svg" alt="" width="40" height="40">Couch Coop</a><nav><a href="/scores/">Leaderboards</a></nav></header>
+<main class="narrow">
+  <h1 id="title">Your account</h1>
+  <p id="say" role="status"></p>
+
+  <form id="signin" class="stack" hidden>
+    <p>You only need an account to appear on the leaderboards. If you have a Jamference account, it works here too.</p>
+    <label>Email<input id="email" type="email" autocomplete="email" required></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="buttons"><button value="in">Sign in</button><button value="up" class="quiet">Create account</button></div>
+    <button type="button" id="forgot" class="link">Forgot your password?</button>
+  </form>
+
+  <form id="newpass" class="stack" hidden>
+    <label>New password<input id="password2" type="password" autocomplete="new-password" minlength="6" required></label>
+    <div class="buttons"><button>Save password</button></div>
+  </form>
+
+  <div id="me" class="stack" hidden>
+    <form id="nameForm" class="stack">
+      <label>Leaderboard name<input id="name" maxlength="20" autocomplete="nickname" required></label>
+      <p class="facts">Everyone can see this name. Your email is never shown.</p>
+      <div class="buttons"><button>Save name</button></div>
+    </form>
+    <p>Signed in as <span id="who"></span></p>
+    <div class="buttons"><button type="button" id="out" class="quiet">Sign out</button><button type="button" id="leave" class="quiet">Remove my name and scores</button></div>
+  </div>
+</main>
+<script type="module" src="/account/account.js"></script>
+</body>
+</html>
