@@ -12,7 +12,8 @@ $('sort').onchange = () => {
   const by = { picks: (a, b) => a.dataset.n - b.dataset.n, new: (a, b) => b.dataset.added.localeCompare(a.dataset.added), name: (a, b) => a.dataset.title.localeCompare(b.dataset.title) }[$('sort').value];
   $('games').append(...[...cards].sort(by));
 };
-watch(GAMES.filter((g) => g.online).map((g) => g.prefix), (list) => {
+if ($('live')) watch(GAMES.filter     // only while public games are switched on (PUBLIC_GAMES in couchkit/util.js)
+  ((g) => g.online).map((g) => g.prefix), (list) => {
   const open = (list || []).filter((r) => r.open); $('open').hidden = !open.length; fill($('live'), rows(open.slice(0, 4)));
   for (const c of cards) { const g = GAMES.find((x) => x.id === c.dataset.id), n = (list || []).filter((r) => r.prefix === g.prefix && r.open).length, tag = c.querySelector('.now'); tag.hidden = !n; tag.textContent = n === 1 ? '1 public game open' : `${n} public games open`; }
 }, 10000);

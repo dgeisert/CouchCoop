@@ -8,15 +8,17 @@ class: text
   <h2>Always on, because the site needs them</h2>
   <div class="scroll"><table>
     <tr><th>Name</th><th>What it is for</th><th>How long</th></tr>
-    <tr><td>couchcoop.consent</td><td>Your choice on this page</td><td>Until you clear your browser</td></tr>
+    <tr><td>couchcoop.choice, couchcoop.consent</td><td>Your choice on this page</td><td>Until you clear your browser</td></tr>
     <tr><td>couchcoop-auth, couchcoop.me</td><td>Keeps you signed in, and shows your player name</td><td>Until you sign out</td></tr>
     <tr><td>couchcoop.save.*</td><td>Your progress in each game</td><td>Until you clear your browser or delete your data</td></tr>
-    <tr><td>couchcoop.name, couchcoop.still</td><td>The name you typed, and whether covers move</td><td>Until you clear your browser</td></tr>
-    <tr><td>couchcoop.move, and room codes</td><td>Moves you between games with the same group</td><td>Until you close the tab</td></tr>
+    <tr><td>couchcoop.name, couchcoop.still, couchcoop.prefs</td><td>The name you typed, whether covers move, and settings such as large text and left-handed controls</td><td>Until you clear your browser</td></tr>
+    <tr><td>couchcoop.pid, couchcoop.hat</td><td>A random number that tells which group of friends earned Meowy's stars together, and your hat</td><td>Until you clear your browser</td></tr>
+    <tr><td>couchcoop.move, couchcoop.party, and room codes</td><td>Moves you between games with the same group</td><td>Until you close the tab</td></tr>
     <tr><td>Names starting with sb., mc., cc. or ransom-save</td><td>Settings inside each game, such as volume and your character's look</td><td>Until you clear your browser</td></tr>
   </table></div>
   <h2>Only if you say yes</h2>
-  <p><b>Play counts.</b> When you have played a game for 20 seconds, we add one to that game's number for the day. We send only the name of the game and whether you opened or joined it. Nothing extra is stored in your browser and we cannot tell it was you.</p>
+  <p><b>Play counts.</b> When you have played a game for 20 seconds, we add one to that game's number for the day. We also count rooms opened, players who joined, rounds finished, and groups that went on to another game. We send only the name of the game and what is counted. Nothing extra is stored in your browser and we cannot tell it was you.</p>
+  <p><b>Error reports.</b> When a game breaks, we send the name of the game, the text of the error and the line of code it came from. We leave out anything in quotes, addresses and long numbers, in case they hold something you typed. We cannot tell it was you.</p>
   <p>Your choice now: <b id="choice">not made yet</b>.</p>
   <p><button type="button" data-cookies>Change my choice</button></p>
-  <script type="module">const show = () => { const v = localStorage.getItem('couchcoop.consent'); document.getElementById('choice').textContent = v === 'yes' ? 'play counts are allowed' : v === 'no' ? 'play counts are off' : 'not made yet'; }; show(); addEventListener('consent', show);</script>
+  <script type="module">const show = () => { const v = localStorage.getItem('couchcoop.choice') || (localStorage.getItem('couchcoop.consent') === 'no' ? 'no' : ''); document.getElementById('choice').textContent = v === 'yes' ? 'counts and error reports are allowed' : v === 'no' ? 'counts and error reports are off' : 'not made yet'; }; show(); addEventListener('consent', show);</script>

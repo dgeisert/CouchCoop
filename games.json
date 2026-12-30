@@ -11,8 +11,8 @@
       { "id": "battle-3", "title": "3 minute battle", "unit": "points", "max": 1500 },
       { "id": "battle-5", "title": "5 minute battle", "unit": "points", "max": 2500 },
       { "id": "battle-8", "title": "8 minute battle", "unit": "points", "max": 4000 },
-      { "id": "wins", "title": "Battles won", "unit": "wins", "max": 100000 },
-      { "id": "flags", "title": "Flags captured", "unit": "flags", "max": 100000 },
+      { "id": "wins", "title": "Battles won", "unit": "wins", "max": 100000, "weekly": false },
+      { "id": "flags", "title": "Flags captured", "unit": "flags", "max": 100000, "weekly": false },
       { "id": "hill", "title": "Longest hold of the hill", "unit": "points", "max": 5000 }
     ],
     "source": "../snowball-fight/web"
@@ -22,10 +22,10 @@
     "tagline": "Cook Christmas dinner together while the cats try very hard to help.",
     "about": ["The guests are on their way and the kitchen is a mess. Chop, boil and bake every dish on the menu and get it to the table before they arrive.",
       "The cats have other plans. Boop them off the counters, clean up after them and keep the house cozy to earn every star."],
-    "features": ["40 levels, from a small cottage to a big house", "Everyone cooks in the same kitchen, with up to eight chefs", "Your stars and levels come with you to a friend's house"],
+    "features": ["40 levels, from a small cottage to a big house", "Everyone cooks in the same kitchen, with up to eight chefs", "Your group's stars are kept for each set of friends you play with"],
     "controls": [["Phone", "Left thumb moves, one big button picks up, cooks and boops"], ["Keyboard", "WASD moves and E acts, or the arrow keys and Enter"], ["Gamepad", "Left stick moves, A acts"]],
     "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Cooking", "Family", "Winter"], "minutes": "2 to 6 minutes", "added": "2026-12-20",
-    "boards": [{ "id": "stars", "title": "Total stars", "unit": "stars", "max": 120 }],
+    "boards": [{ "id": "stars", "title": "Total stars", "unit": "stars", "max": 120, "weekly": false }],
     "source": "../GraceChristmas/web"
   },
   {
@@ -33,10 +33,10 @@
     "tagline": "Fight through a dungeon of monsters, picking upgrades between rooms.",
     "about": ["Your hero fights by itself. You move, dodge and time your ability while hundreds of monsters close in from every side.",
       "Clear a room, pick an upgrade, choose the next door. Every floor ends with a boss, and every run unlocks something for the next one."],
-    "features": ["18 classes, each with a choice of abilities", "Build your hero on your own phone, down to the hat", "Classes you unlock are open to the whole party when you visit"],
+    "features": ["18 classes, each with a choice of abilities", "Build your hero on your own phone, down to the hat", "Your classes come with you to a friend's screen, and online"],
     "controls": [["Phone", "Left thumb moves, with buttons for dash and ability"], ["Keyboard", "WASD moves, Space dashes, E is your ability"], ["Gamepad", "Left stick moves, A dashes, X is your ability"]],
-    "modes": ["Couch", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action", "Dungeon"], "minutes": "10 to 40 minutes", "added": "2026-12-20",
-    "note": "Needs Chrome or Edge on the big screen",
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action", "Dungeon"], "minutes": "10 to 40 minutes", "added": "2026-12-20",
+    "note": "The big screen needs WebGPU, a newer graphics feature: a computer with an up-to-date Chrome, Edge or Safari. Many TV browsers and older devices do not have it. Phones only need a browser","needs": "webgpu",
     "boards": [{ "id": "floor", "title": "Deepest floor", "unit": "floors", "max": 500 }, { "id": "kills", "title": "Most monsters in one run", "unit": "monsters", "max": 200000 }],
     "source": "../SurvivorCoopParty/export/itch"
   }

@@ -26,7 +26,7 @@ export async function rpc(name, args = {}) {
 }
 
 let mine = null;
-/** The signed-in player, { id, name, visible, email }. name is '' until they pick one. Null when signed out. */
+/** The signed-in player, { id, name, visible, asks, email }. name is '' until they pick one. Null when signed out. */
 export function account(fresh) {
   if (!mine || fresh) mine = (async () => {
     if (!maybeSignedIn()) return null;
@@ -34,7 +34,7 @@ export function account(fresh) {
     if (!user) { local.drop('couchcoop.me'); return null; }
     const p = await rpc('me');
     local.set('couchcoop.me', { name: p ? p.name : '' });
-    return { id: user.id, email: user.email, name: p ? p.name : '', visible: p ? p.visible : false };
+    return { id: user.id, email: user.email, name: p ? p.name : '', visible: p ? p.visible : false, asks: !!(p && p.asks) };
   })();
   mine.catch(() => { mine = null; });
   return mine;

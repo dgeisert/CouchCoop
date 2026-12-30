@@ -11,7 +11,7 @@ async function render(session) {
   show('me'); $('who').textContent = session.user.email;
   try {
     const me = await account(true); if (!me) return;
-    $('name').value = me.name; $('agree2box').hidden = !!me.name; $('more').hidden = !me.name; $('visible').checked = me.visible;
+    $('name').value = me.name; $('agree2box').hidden = !!me.name; $('more').hidden = !me.name; $('visible').checked = me.visible; $('asks').checked = me.asks;
     if (!me.name) { $('agree2').checked = !!session.user.user_metadata?.couchcoop_agreed; say('Pick a player name to finish. Your saves, scores and friends need one.'); }
   } catch (e) { say(e.message); }
 }
@@ -30,8 +30,15 @@ else {
   db.auth.onAuthStateChange((event, session) => { if (event === 'PASSWORD_RECOVERY') recovering = true; if (event !== 'TOKEN_REFRESHED' && event !== 'USER_UPDATED') setTimeout(() => render(session)); });
   $('signin').onsubmit = (e) => {
     e.preventDefault();
-    const email = $('email').value.trim(), password = $('password').value, up = e.submitter && e.submitter.value === 'up';
+    const email = $('email').value.trim(), password = $('password').value, how = password ? (e.submitter && e.submitter.value) || 'in' : 'link', up = how === 'up';
+    if (e.submitter && e.submitter.value !== 'link' && !password) { say('Enter a password, or ask for a sign-in link.'); $('password').focus(); return; }
     run(e.target, async () => {
+      if ((e.submitter ? e.submitter.value : how) === 'link') {
+        const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: here, shouldCreateUser: $('agree').checked, data: { couchcoop_agreed: $('agree').checked } } });
+        if (error && !/signups? not allowed|not found/i.test(error.message)) throw new Error(/rate|seconds/i.test(error.message) ? 'We just sent a link. Wait a minute before asking for another.' : error.message);
+        say($('agree').checked ? 'Check your email and open the link on this device.' : 'If that address has an account, we have sent it a link. To make a new account, tick the box above first.');
+        return;
+      }
       if (!up) { check(await db.auth.signInWithPassword({ email, password })); return; }
       if (!$('agree').checked) { $('agree').focus(); throw new Error('To create an account, confirm that you are 13 or older and accept the Terms.'); }
       if (password.length < 8) throw new Error('Use a password of 8 characters or more.');
@@ -44,6 +51,7 @@ else {
   const again = async () => render((await db.auth.getSession()).data.session);
   $('nameForm').onsubmit = (e) => { e.preventDefault(); run(e.target, async () => { const n = await rpc('set_name', { p_name: $('name').value, p_agreed: $('agree2').checked }); await again(); say(`Saved. You are ${n}.`); }); };
   $('visible').onchange = () => run($('more'), async () => { await rpc('set_visible', { p_visible: $('visible').checked }); say('Saved.'); });
+  $('asks').onchange = () => run($('more'), async () => { await rpc('set_asks', { p_asks: $('asks').checked }); say('Saved.'); });
   $('export').onclick = () => run($('more'), async () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('export'), null, 2)], { type: 'application/json' }));
     a.download = 'couchcoop-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

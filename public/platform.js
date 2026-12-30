@@ -5,6 +5,8 @@
 //   signedIn(), name()         is someone signed in on this device, and their player name ('' if not known yet)
 //   cloud                      userId(), loadSave(game, slot), storeSave(game, slot, data, rev): used by couchkit/saves.js
 //   submitScore(board, n)      saves a signed-in player's score. The boards are listed in games.json
+//   count(kind)                adds one to the day's number of 'room', 'seat' (a player joined), 'round' or 'move', if this visitor
+//                              said yes to counting
 //   presence({ code, open, pub } | null)   what friends see. invite({ code }) shares the link and lets friends join
 (() => {
   const url = '__SUPABASE_URL__', key = '__SUPABASE_PUBLISHABLE_KEY__', { game, page } = document.currentScript.dataset;
@@ -24,8 +26,10 @@
   async function submitScore(board, score) {
     if (!signedIn() || !(score > 0)) return;
     try {
-      const best = await rpc('submit_score', { p_game: game, p_board: board, p_score: Math.floor(score) });
-      if (best === Math.floor(score) && page === 'main') toast(`Saved to the leaderboard: ${best}.`);
+      const n = Math.floor(score), number = await rpc('score_number');       // fetched each time: it must be the player's of now
+      if (!number) return;                                                   // no player name yet
+      const best = await rpc('submit_score', { p_game: game, p_board: board, p_score: n, p_check: number * n });
+      if (best === n && page === 'main') toast(`Saved to the leaderboard: ${best}.`);
     } catch (e) { console.warn('score not saved:', e.message); }
   }
 
@@ -52,25 +56,34 @@
     } catch (e) { if (e.name !== 'AbortError') toast(`Send your friends this link: ${link}` + seen); }
   }
 
-  window.CouchCoop = Object.assign(window.CouchCoop || {}, {
+  window.CouchCoop = Object.assign(window.CouchCoop || {}, {   // (switch.js's `party` stays a live value: Object.assign keeps the object)
     home: true, signedIn, name: () => { try { return JSON.parse(get('couchcoop.me') || '{}').name || ''; } catch (e) { return ''; } },
     cloud: url ? {
       userId: async () => (await player())?.id || null,
       loadSave: (g, slot) => rpc('save_load', { p_game: g, p_slot: slot }),
       storeSave: (g, slot, data, rev) => rpc('save_store', { p_game: g, p_slot: slot, p_data: data, p_rev: rev }),
     } : null,
-    submitScore, presence, invite,
+    submitScore, presence, invite, count,
   });
 
-  // ------------------------------------------------------------------ play counts
-  // One is added to the game's number for the day once someone has stayed 20 seconds, and only if they said yes to it on
-  // the site. Nothing about the visitor is sent.
-  if (page !== 'main' || !url || get('couchcoop.consent') !== 'yes') return;
-  let left = 20;
-  const t = setInterval(() => {
-    if (document.hidden || --left) return;
-    clearInterval(t);
-    const kind = new URLSearchParams(location.search).has('join') ? 'join' : 'open';
-    fetch(url + '/rest/v1/rpc/couchcoop_count_play', { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: game, p_kind: kind }) }).catch(() => {});
-  }, 1000);
+  // ------------------------------------------------------------------ counts and error reports
+  // Only for people who said yes to it on the site (js/site.js). Totals for each day, with nothing about the visitor.
+  function tellSite(fn, args) {
+    if (!url || get('couchcoop.choice') !== 'yes') return;
+    fetch(url + '/rest/v1/rpc/couchcoop_' + fn, { method: 'POST', keepalive: true, headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: game, ...args }) }).catch(() => {});
+  }
+  function count(kind) { tellSite('count_play', { p_kind: kind }); }
+  const told = new Set();
+  /** The error's text and the file and line it came from. Quoted text and long numbers are left out: they could be something typed. */
+  function report(text, at) {
+    const what = `${page}: ${text}`.replace(/(["'`]).*?\1/g, '…').replace(/https?:\/\/\S*\/([\w.-]+)\S*?(:\d+)/g, '$1$2').replace(/https?:\S+/g, '…').replace(/\d{5,}/g, '…').slice(0, 220) + (at ? ` (${at})` : '');
+    if (told.size >= 10 || told.has(what)) return;
+    told.add(what); tellSite('report_error', { p_what: what });
+  }
+  addEventListener('error', (e) => { if (e.message) report(e.message, `${String(e.filename || '').split(/[?#]/)[0].split('/').pop()}:${e.lineno || 0}`); });
+  addEventListener('unhandledrejection', (e) => { const r = e.reason; report(String(r?.message || r), /([\w.-]+\.\w+:\d+)/.exec(r?.stack || '')?.[1] || ''); });
+  if (page !== 'main') return;
+  if (window.CouchCoop.arrival) count('move');
+  let left = 20;   // someone who stays 20 seconds is playing
+  const t = setInterval(() => { if (document.hidden || --left) return; clearInterval(t); count(new URLSearchParams(location.search).has('join') ? 'join' : 'open'); }, 1000);
 })();

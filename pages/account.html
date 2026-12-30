@@ -9,10 +9,14 @@ script: /account/account.js
   <form id="signin" class="stack" hidden>
     <p>You can play everything without an account. With one, your saves follow you to every device, your scores reach the leaderboards and you can add friends. A Jamference account works here too.</p>
     <label>Email<input id="email" type="email" autocomplete="email" required></label>
-    <label>Password<input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
     <label class="check"><input id="agree" type="checkbox"><span>For a new account: I am 13 or older and I accept the <a href="/terms/">Terms of Service</a>. The <a href="/privacy/">Privacy Policy</a> says what we store.</span></label>
-    <div class="buttons"><button value="in">Sign in</button><button value="up" class="quiet">Create account</button></div>
-    <button type="button" id="forgot" class="link">Forgot your password?</button>
+    <div class="buttons"><button value="link">Email me a sign-in link</button></div>
+    <p class="facts">No password needed: open the link on this device and you are in.</p>
+    <details><summary>Use a password instead</summary><div class="stack">
+      <label>Password<input id="password" type="password" autocomplete="current-password" minlength="6"></label>
+      <div class="buttons"><button value="in">Sign in</button><button value="up" class="quiet">Create account</button></div>
+      <button type="button" id="forgot" class="link">Forgot your password?</button>
+    </div></details>
   </form>
   <form id="newpass" class="stack" hidden>
     <label>New password<input id="password2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -27,7 +31,8 @@ script: /account/account.js
     </form>
     <div id="more" hidden>
       <h2>Privacy</h2>
-      <label class="check"><input id="visible" type="checkbox"><span>Friends can see what I am playing and join my public games</span></label>
+      <label class="check"><input id="visible" type="checkbox"><span>Friends can see what I am playing and join when I invite them</span></label>
+      <label class="check"><input id="asks" type="checkbox"><span>Other players can send me friend requests. While this is off, a friend is added when you have both sent each other a request</span></label>
       <h2>Your data</h2>
       <p>Everything Couch Coop holds about you: your name, saves, scores and friends.</p>
       <div class="buttons"><button type="button" id="export" class="quiet">Download my data</button><button type="button" id="leave" class="quiet">Delete my Couch Coop data</button></div>

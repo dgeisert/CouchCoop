@@ -7,15 +7,16 @@ if (acct && maybeSignedIn()) acct.textContent = local.get('couchcoop.me', {}).na
 
 // ------------------------------------------------------------------ the cookie choice (see /cookies/)
 // Kept as the plain text 'yes' or 'no' in this browser. Games read it, and never ask themselves.
-const KEY = 'couchcoop.consent';
-const read = () => { try { return localStorage.getItem(KEY); } catch (e) { return 'no'; } };
+// Until 30 December 2026 the question was only about play counts ('couchcoop.consent'). A no still stands; a yes is asked again.
+const KEY = 'couchcoop.choice';
+const read = () => { try { return localStorage.getItem(KEY) || (localStorage.getItem('couchcoop.consent') === 'no' ? 'no' : null); } catch (e) { return 'no'; } };
 let box = null;
 function ask(again) {
   if (box) { box.querySelector('button').focus(); return; }
   const from = document.activeElement;
   const pick = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* private mode: asked again next time */ } box.remove(); box = null; if (again) from?.focus?.(); dispatchEvent(new Event('consent')); };
   box = el('section', { id: 'cookies', role: 'region', 'aria-label': 'Cookie choice' },
-    el('p', {}, 'We keep what the site needs in your browser: your sign-in, your saves and your settings. May we also count how often each game is played? The count is anonymous. ', el('a', { href: '/cookies/' }, 'About cookies')),
+    el('p', {}, 'We keep what the site needs in your browser: your sign-in, your saves and your settings. May we also count what gets played, and hear about errors in the games? Both are anonymous. ', el('a', { href: '/cookies/' }, 'About cookies')),
     el('div', {}, el('button', { type: 'button', onclick: () => pick('no') }, 'Reject'), el('button', { type: 'button', onclick: () => pick('yes') }, 'Accept')));
   document.body.append(box);
   if (again) box.querySelector('button').focus();

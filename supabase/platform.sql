@@ -9,13 +9,26 @@ begin;
 
 -- ------------------------------------------------------------------------------------------------ tables
 create table if not exists public.couchcoop_games (id text primary key);
--- one row per game, day and kind: no visitor is ever recorded
+-- one row per game, day and kind: no visitor is ever recorded. open, join: someone stayed 20 seconds. room: a room was opened.
+-- seat: a player joined it. round: a round was finished. move: the group went on to another game
 create table if not exists public.couchcoop_plays (
   game  text not null references public.couchcoop_games (id),
   day   date not null default (now() at time zone 'utc')::date,
-  kind  text not null check (kind in ('open', 'join')),
+  kind  text not null,
   count bigint not null default 0,
   primary key (game, day, kind)
+);
+do $$ begin
+  alter table public.couchcoop_plays drop constraint if exists couchcoop_plays_kind_check;
+  alter table public.couchcoop_plays add constraint couchcoop_plays_kind_check check (kind in ('open', 'join', 'room', 'seat', 'round', 'move'));
+end $$;
+-- What went wrong on people's screens, counted for each day: the text of the error and the line of code, nothing about the visitor.
+create table if not exists public.couchcoop_errors (
+  day   date not null default (now() at time zone 'utc')::date,
+  game  text not null references public.couchcoop_games (id),
+  what  text not null check (length(what) between 1 and 300),
+  count integer not null default 1,
+  primary key (day, game, what)
 );
 -- A player. Made when they pick a name and confirm they are 13 or older. Deleting it deletes everything of theirs below.
 create table if not exists public.couchcoop_profiles (
@@ -25,6 +38,13 @@ create table if not exists public.couchcoop_profiles (
 );
 alter table public.couchcoop_profiles add column if not exists agreed_at timestamptz;          -- 13 or older, and the Terms
 alter table public.couchcoop_profiles add column if not exists visible boolean not null default true; -- friends see when they play
+alter table public.couchcoop_profiles add column if not exists asks boolean not null default false;   -- other players may send friend requests
+-- The score check: a random number for each player. A score must come with that number times the score; a wrong one marks the player
+-- as a cheater, who is only on the cheaters' leaderboards and sees no others.
+alter table public.couchcoop_profiles add column if not exists factor double precision not null default (1000 + random() * 9000);
+alter table public.couchcoop_profiles add column if not exists cheater boolean not null default false;
+alter table public.couchcoop_profiles add column if not exists scores_from timestamptz not null default now();   -- for the limit on how often scores may come
+alter table public.couchcoop_profiles add column if not exists scores_n integer not null default 0;
 create unique index if not exists couchcoop_profiles_name on public.couchcoop_profiles (lower(name));
 
 create table if not exists public.couchcoop_saves (
@@ -45,6 +65,14 @@ create table if not exists public.couchcoop_friends (
   at timestamptz not null default now(),
   primary key (a, b), check (a <> b)
 );
+-- The names a player has sent requests to, as they typed them, whether or not such a player exists: so the page never tells which names do.
+create table if not exists public.couchcoop_asks (
+  user_id uuid not null references public.couchcoop_profiles (user_id) on delete cascade,
+  name text not null check (length(name) between 1 and 20),
+  at timestamptz not null default now()
+);
+create unique index if not exists couchcoop_asks_one on public.couchcoop_asks (user_id, lower(name));
+insert into public.couchcoop_asks (user_id, name, at) select f.a, p.name, f.at from public.couchcoop_friends f join public.couchcoop_profiles p on p.user_id = f.b where f.state = 'asked' on conflict do nothing;
 create index if not exists couchcoop_friends_b on public.couchcoop_friends (b, state);
 
 -- What a player is doing now. One row each, overwritten; it counts for 90 seconds.
@@ -65,6 +93,7 @@ create table if not exists public.couchcoop_boards (
   sort integer not null default 0,
   primary key (game, board)
 );
+alter table public.couchcoop_boards add column if not exists weekly boolean not null default true;   -- false for totals that only grow
 create table if not exists public.couchcoop_scores (  -- each player's best on each board
   game text not null,
   board text not null,
@@ -74,10 +103,24 @@ create table if not exists public.couchcoop_scores (  -- each player's best on e
   primary key (game, board, user_id),
   foreign key (game, board) references public.couchcoop_boards (game, board)
 );
-create index if not exists couchcoop_scores_top on public.couchcoop_scores (game, board, score desc, at);
+alter table public.couchcoop_scores add column if not exists cheat boolean not null default false;   -- the player's mark, here so that the index has it
+drop index if exists public.couchcoop_scores_top;
+create index if not exists couchcoop_scores_rank on public.couchcoop_scores (game, board, cheat, score desc, at);
+create table if not exists public.couchcoop_weeks (  -- each player's best of each week (from Monday, UTC). Kept for eight weeks
+  game text not null,
+  board text not null,
+  week date not null,
+  user_id uuid not null references public.couchcoop_profiles (user_id) on delete cascade,
+  score integer not null,
+  cheat boolean not null default false,
+  at timestamptz not null default now(),
+  primary key (game, board, week, user_id),
+  foreign key (game, board) references public.couchcoop_boards (game, board)
+);
+create index if not exists couchcoop_weeks_rank on public.couchcoop_weeks (game, board, week, cheat, score desc, at);
 
 do $$ declare t text; begin
-  foreach t in array array['games', 'plays', 'profiles', 'saves', 'friends', 'presence', 'boards', 'scores'] loop
+  foreach t in array array['games', 'plays', 'profiles', 'saves', 'friends', 'presence', 'boards', 'scores', 'weeks', 'asks', 'errors'] loop
     execute format('alter table public.couchcoop_%s enable row level security', t);
     execute format('revoke all on public.couchcoop_%s from public, anon, authenticated', t);
   end loop;
@@ -95,6 +138,11 @@ create or replace function public.couchcoop__find(p_name text) returns uuid
 language sql stable security definer set search_path = '' as $$
   select user_id from public.couchcoop_profiles where lower(name) = lower(trim(regexp_replace(p_name, '\s+', ' ', 'g')));
 $$;
+-- Both sides' notes of having asked the other: gone once they are friends.
+create or replace function public.couchcoop__unask(p_a uuid, p_b uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.couchcoop_asks x using public.couchcoop_profiles p where lower(x.name) = lower(p.name) and ((x.user_id = p_a and p.user_id = p_b) or (x.user_id = p_b and p.user_id = p_a));
+$$;
 create or replace function public.couchcoop__friends(p_me uuid) returns setof uuid
 language sql stable security definer set search_path = '' as $$
   select case when a = p_me then b else a end from public.couchcoop_friends where state = 'friends' and p_me in (a, b);
@@ -104,16 +152,28 @@ $$;
 create or replace function public.couchcoop_count_play(p_game text, p_kind text) returns void
 language sql security definer set search_path = '' as $$
   insert into public.couchcoop_plays as t (game, kind, count)
-  select g.id, p_kind, 1 from public.couchcoop_games g where g.id = p_game and p_kind in ('open', 'join')
+  select g.id, p_kind, 1 from public.couchcoop_games g where g.id = p_game and g.id <> 'platform' and p_kind in ('open', 'join', 'room', 'seat', 'round', 'move')
   on conflict (game, day, kind) do update set count = t.count + 1;
 $$;
+
+create or replace function public.couchcoop_report_error(p_game text, p_what text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'utc')::date; w text := left(regexp_replace(coalesce(p_what, ''), '\s+', ' ', 'g'), 300);
+begin
+  if w = '' or not exists (select 1 from public.couchcoop_games where id = p_game) then return; end if;
+  update public.couchcoop_errors set count = count + 1 where day = today and game = p_game and what = w;
+  if found then return; end if;
+  if (select count(*) from public.couchcoop_errors where day = today) >= 300 then return; end if;   -- enough to look at for one day
+  delete from public.couchcoop_errors where day < today - 90;
+  insert into public.couchcoop_errors (game, what) values (p_game, w) on conflict (day, game, what) do update set count = public.couchcoop_errors.count + 1;
+end $$;
 
 -- ------------------------------------------------------------------------------------------------ the player
 drop function if exists public.couchcoop_set_name(text);
 drop function if exists public.couchcoop_my_name();
 create or replace function public.couchcoop_me() returns json
 language sql stable security definer set search_path = '' as $$
-  select json_build_object('name', name, 'visible', visible) from public.couchcoop_profiles where user_id = auth.uid();
+  select json_build_object('name', name, 'visible', visible, 'asks', asks) from public.couchcoop_profiles where user_id = auth.uid();
 $$;
 create or replace function public.couchcoop_set_name(p_name text, p_agreed boolean default false) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -121,6 +181,7 @@ declare n text := trim(regexp_replace(p_name, '\s+', ' ', 'g')); plain text;
 begin
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   plain := translate(regexp_replace(lower(n), '[ _.-]', '', 'g'), '013457', 'oieast');
+  plain := regexp_replace(plain, '(scunthorpe|therapist|swank|snigger|niggl|kikelomo|retardant)', '-', 'g');   -- harmless words with a bad one inside
   if plain ~ '(fuck|cunt|nigg|fagg|retard|rapist|hitler|paedo|pedophil|slut|whore|wank|kike|tranny)' then raise exception 'Please pick a different name.'; end if;
   if replace(plain, 'l', 'i') ~ '^(admin|administrator|moderator|support|officiai|couchcoop|jamference|storymachine|storymachineai)$' then raise exception 'That name is reserved.'; end if;
   if not exists (select 1 from public.couchcoop_profiles where user_id = auth.uid() and agreed_at is not null) and not coalesce(p_agreed, false) then
@@ -139,16 +200,22 @@ begin
   update public.couchcoop_profiles set visible = coalesce(p_visible, false) where user_id = me;
   if not coalesce(p_visible, false) then delete from public.couchcoop_presence where user_id = me; end if;
 end $$;
+create or replace function public.couchcoop_set_asks(p_asks boolean) returns void
+language sql security definer set search_path = '' as $$
+  update public.couchcoop_profiles set asks = coalesce(p_asks, false) where user_id = public.couchcoop__me();
+$$;
 -- Everything Couch Coop holds about the player, for the download on the account page.
 create or replace function public.couchcoop_export() returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object(
-    'profile', (select json_build_object('name', name, 'created_at', created_at, 'agreed_at', agreed_at, 'friends_see_when_i_play', visible) from public.couchcoop_profiles where user_id = auth.uid()),
+    'profile', (select json_build_object('name', name, 'created_at', created_at, 'agreed_at', agreed_at, 'friends_see_when_i_play', visible, 'others_may_send_requests', asks, 'score_check_number', factor, 'marked_as_cheater', cheater) from public.couchcoop_profiles where user_id = auth.uid()),
     'saves', (select coalesce(json_agg(json_build_object('game', game, 'slot', slot, 'data', data, 'saved_at', at)), '[]') from public.couchcoop_saves where user_id = auth.uid()),
     'scores', (select coalesce(json_agg(json_build_object('game', game, 'board', board, 'score', score, 'at', at)), '[]') from public.couchcoop_scores where user_id = auth.uid()),
+    'weekly_scores', (select coalesce(json_agg(json_build_object('game', game, 'board', board, 'week', week, 'score', score, 'at', at)), '[]') from public.couchcoop_weeks where user_id = auth.uid()),
+    'requests_sent', (select coalesce(json_agg(json_build_object('name', name, 'at', at)), '[]') from public.couchcoop_asks where user_id = auth.uid()),
     'friends', (select coalesce(json_agg(json_build_object('name', p.name, 'state', case when f.state = 'asked' and f.b = auth.uid() then 'asked you' else f.state end, 'since', f.at)), '[]')
       from public.couchcoop_friends f join public.couchcoop_profiles p on p.user_id = case when f.a = auth.uid() then f.b else f.a end
-      where f.a = auth.uid() or (f.b = auth.uid() and f.state <> 'blocked')),
+      where (f.a = auth.uid() and f.state <> 'asked') or (f.b = auth.uid() and f.state = 'friends') or (f.b = auth.uid() and f.state = 'asked' and (select asks from public.couchcoop_profiles where user_id = auth.uid()))),
     'playing_now', (select json_build_object('game', game, 'state', state, 'at', at) from public.couchcoop_presence where user_id = auth.uid()));
 $$;
 -- Deletes everything of the player's in Couch Coop. The sign-in stays, because Jamference uses it too.
@@ -190,32 +257,37 @@ begin
         'code', case when n.state in ('lobby', 'invite') then n.code end) order by n.at is null, lower(p.name)), '[]')
       from public.couchcoop__friends(me) f(id) join public.couchcoop_profiles p on p.user_id = f.id
       left join public.couchcoop_presence n on n.user_id = f.id and p.visible and n.at > now() - interval '90 seconds'),
-    'asked_me', (select coalesce(json_agg(p.name order by f.at), '[]') from public.couchcoop_friends f join public.couchcoop_profiles p on p.user_id = f.a where f.b = me and f.state = 'asked'
+    'asked_me', (select coalesce(json_agg(p.name order by f.at), '[]') from public.couchcoop_friends f join public.couchcoop_profiles p on p.user_id = f.a where f.b = me and f.state = 'asked' and (select asks from public.couchcoop_profiles where user_id = me)
       and not exists (select 1 from public.couchcoop_friends x where x.a = me and x.b = f.a and x.state = 'blocked')),
-    'asked', (select coalesce(json_agg(p.name order by f.at), '[]') from public.couchcoop_friends f join public.couchcoop_profiles p on p.user_id = f.b where f.a = me and f.state = 'asked'),
+    'asked', (select coalesce(json_agg(name order by at), '[]') from public.couchcoop_asks where user_id = me),
     'blocked', (select coalesce(json_agg(p.name order by f.at), '[]') from public.couchcoop_friends f join public.couchcoop_profiles p on p.user_id = f.b where f.a = me and f.state = 'blocked'));
 end $$;
--- Returns 'friends' if they had already asked you, else 'asked'. Someone who blocked you looks the same as anyone else.
+-- Returns 'friends' if they had already asked you, else 'asked'. The answer is the same for a player who takes no requests, one who
+-- blocked you, and a name nobody has.
 create or replace function public.couchcoop_friend_ask(p_name text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := public.couchcoop__me(); them uuid := public.couchcoop__find(p_name);
+declare me uuid := public.couchcoop__me(); them uuid := public.couchcoop__find(p_name); typed text := left(trim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), 20);
 begin
-  if them is null then raise exception 'No player has that name.'; end if;
+  if typed = '' then raise exception 'Enter a player name.'; end if;
   if them = me then raise exception 'That is you.'; end if;
-  delete from public.couchcoop_friends where a = me and b = them and state = 'blocked';
-  update public.couchcoop_friends set state = 'friends', at = now() where a = them and b = me and state = 'asked';
-  if found or exists (select 1 from public.couchcoop_friends where state = 'friends' and ((a = me and b = them) or (a = them and b = me))) then
-    delete from public.couchcoop_friends where a = me and b = them and state = 'asked'; return 'friends'; end if;
-  if (select count(*) from public.couchcoop_friends where a = me and state = 'asked') >= 50 then raise exception 'Too many unanswered requests. Wait for some answers first.'; end if;
+  if them is not null then
+    delete from public.couchcoop_friends where a = me and b = them and state = 'blocked';
+    update public.couchcoop_friends set state = 'friends', at = now() where a = them and b = me and state = 'asked';
+    if found or exists (select 1 from public.couchcoop_friends where state = 'friends' and ((a = me and b = them) or (a = them and b = me))) then
+      delete from public.couchcoop_friends where a = me and b = them and state = 'asked';
+      perform public.couchcoop__unask(me, them); return 'friends'; end if;
+  end if;
+  if (select count(*) from public.couchcoop_asks where user_id = me) >= 50 then raise exception 'Too many unanswered requests. Take some back first.'; end if;
   if (select count(*) from public.couchcoop__friends(me)) >= 300 then raise exception 'Your friends list is full.'; end if;
-  insert into public.couchcoop_friends (a, b, state) values (me, them, 'asked') on conflict do nothing;
+  insert into public.couchcoop_asks (user_id, name) values (me, typed) on conflict do nothing;
+  if them is not null then insert into public.couchcoop_friends (a, b, state) values (me, them, 'asked') on conflict do nothing; end if;
   return 'asked';
 end $$;
 create or replace function public.couchcoop_friend_answer(p_name text, p_yes boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.couchcoop__me(); them uuid := public.couchcoop__find(p_name);
 begin
-  if p_yes then update public.couchcoop_friends set state = 'friends', at = now() where a = them and b = me and state = 'asked';
+  if p_yes then update public.couchcoop_friends set state = 'friends', at = now() where a = them and b = me and state = 'asked'; perform public.couchcoop__unask(me, them);
   else delete from public.couchcoop_friends where a = them and b = me and state = 'asked'; end if;
 end $$;
 -- Ends a friendship, or takes back a request.
@@ -223,6 +295,7 @@ create or replace function public.couchcoop_friend_remove(p_name text) returns v
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.couchcoop__me(); them uuid := public.couchcoop__find(p_name);
 begin
+  delete from public.couchcoop_asks where user_id = me and lower(name) = lower(trim(regexp_replace(p_name, '\s+', ' ', 'g')));
   delete from public.couchcoop_friends where (a = me and b = them and state in ('asked', 'friends')) or (a = them and b = me and state = 'friends');
 end $$;
 create or replace function public.couchcoop_block(p_name text, p_blocked boolean) returns void
@@ -247,41 +320,76 @@ exception when check_violation or foreign_key_violation then raise exception 'No
 end $$;
 
 -- ------------------------------------------------------------------------------------------------ leaderboards
--- Saves a score if it beats the player's best. Returns their best, or null if they have not picked a name.
-create or replace function public.couchcoop_submit_score(p_game text, p_board text, p_score integer) returns integer
+drop function if exists public.couchcoop_submit_score(text, text, integer);
+-- The player's own check number. Pages ask for it right before they send a score, and never keep it.
+create or replace function public.couchcoop_score_number() returns double precision
+language sql stable security definer set search_path = '' as $$
+  select factor from public.couchcoop_profiles where user_id = auth.uid();
+$$;
+-- Saves a score if it beats the player's best, and their best of this week. p_check must be the player's number times the score; a
+-- wrong one marks the player as a cheater, for good. Returns their best, or null if they have not picked a name.
+create or replace function public.couchcoop_submit_score(p_game text, p_board text, p_score integer, p_check double precision default null) returns integer
 language plpgsql security definer set search_path = '' as $$
-declare best integer; top integer;
+declare best integer; b record; me record; monday date := date_trunc('week', now() at time zone 'utc')::date;
 begin
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
-  if not exists (select 1 from public.couchcoop_profiles where user_id = auth.uid()) then return null; end if;
-  select max_score into top from public.couchcoop_boards where game = p_game and board = p_board;
-  if top is null or p_score is null or p_score < 1 or p_score > top then raise exception 'Not a valid score.'; end if;
-  insert into public.couchcoop_scores as s (game, board, user_id, score) values (p_game, p_board, auth.uid(), p_score)
+  select * into me from public.couchcoop_profiles where user_id = auth.uid() for update;
+  if not found then return null; end if;
+  if p_check is null then raise exception 'Load the page again to save scores.'; end if;   -- a page from before the check: not a cheater
+  select * into b from public.couchcoop_boards where game = p_game and board = p_board;
+  if b is null or p_score is null or p_score < 1 or p_score > b.max_score then raise exception 'Not a valid score.'; end if;
+  if me.scores_from < now() - interval '10 minutes' then me.scores_from := now(); me.scores_n := 0; end if;
+  if me.scores_n >= 60 then raise exception 'Too many scores at once. Try again in a few minutes.'; end if;
+  if not (abs(p_check - me.factor * p_score) <= 0.000001 * me.factor * p_score) and not me.cheater then      -- (floats: a small difference is fine)
+    me.cheater := true;
+    update public.couchcoop_scores set cheat = true where user_id = me.user_id;
+    update public.couchcoop_weeks set cheat = true where user_id = me.user_id;
+  end if;
+  update public.couchcoop_profiles set scores_from = me.scores_from, scores_n = me.scores_n + 1, cheater = me.cheater where user_id = me.user_id;
+  insert into public.couchcoop_scores as s (game, board, user_id, score, cheat) values (p_game, p_board, me.user_id, p_score, me.cheater)
   on conflict (game, board, user_id) do update set score = excluded.score, at = now() where excluded.score > s.score;
-  select score into best from public.couchcoop_scores where game = p_game and board = p_board and user_id = auth.uid();
+  if b.weekly then
+    insert into public.couchcoop_weeks as w (game, board, week, user_id, score, cheat) values (p_game, p_board, monday, me.user_id, p_score, me.cheater)
+    on conflict (game, board, week, user_id) do update set score = excluded.score, at = now() where excluded.score > w.score;
+    delete from public.couchcoop_weeks where user_id = me.user_id and week < monday - 56;
+  end if;
+  select score into best from public.couchcoop_scores where game = p_game and board = p_board and user_id = me.user_id;
   return best;
 end $$;
 -- The boards of one game (or of every game), each with its best players and the caller's own place. Names and scores only.
+-- p_week: this week's. A cheater gets the cheaters' lists; everyone else never sees them.
 drop function if exists public.couchcoop_leaderboards();
-create or replace function public.couchcoop_leaderboards(p_game text default null, p_friends boolean default false, p_top integer default 10) returns json
-language sql stable security definer set search_path = '' as $$
-  with who as (select auth.uid() as id union select public.couchcoop__friends(auth.uid())),
-  ranked as (
-    select s.game, s.board, s.user_id, s.score, p.name, rank() over (partition by s.game, s.board order by s.score desc) as place, row_number() over (partition by s.game, s.board order by s.score desc, s.at) as n
-    from public.couchcoop_scores s join public.couchcoop_profiles p using (user_id)
-    where (p_game is null or s.game = p_game) and (not p_friends or s.user_id in (select id from who)))
-  select coalesce(json_agg(json_build_object('game', b.game, 'board', b.board, 'title', b.title, 'unit', b.unit,
-    'top', (select coalesce(json_agg(json_build_object('place', r.place, 'name', r.name, 'score', r.score, 'me', r.user_id is not distinct from auth.uid()) order by r.n), '[]') from ranked r where r.game = b.game and r.board = b.board and r.n <= least(greatest(p_top, 1), 100)),
-    'me', (select json_build_object('place', r.place, 'score', r.score) from ranked r where r.game = b.game and r.board = b.board and r.user_id = auth.uid())
-  ) order by b.game, b.sort), '[]') from public.couchcoop_boards b where p_game is null or b.game = p_game;
-$$;
+drop function if exists public.couchcoop_leaderboards(text, boolean, integer);
+create or replace function public.couchcoop_leaderboards(p_game text default null, p_friends boolean default false, p_top integer default 10, p_week boolean default false) returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); bad boolean := coalesce((select cheater from public.couchcoop_profiles where user_id = auth.uid()), false);
+  monday date := date_trunc('week', now() at time zone 'utc')::date; n integer := least(greatest(coalesce(p_top, 10), 1), 100); b record; t json; mine json; r json[] := '{}'; who uuid[];
+begin
+  if p_friends then who := array(select me union select public.couchcoop__friends(me)); end if;
+  for b in select * from public.couchcoop_boards where (p_game is null or game = p_game) order by game, sort loop
+    t := null; mine := null;
+    if p_week and b.weekly then
+      select json_agg(json_build_object('place', x.place, 'name', p.name, 'score', x.score, 'me', x.user_id is not distinct from me) order by x.score desc, x.at) into t from
+        (select y.*, rank() over (order by y.score desc) as place from (select user_id, score, at from public.couchcoop_weeks where game = b.game and board = b.board and week = monday and cheat = bad and (who is null or user_id = any (who)) order by score desc, at limit n) y) x join public.couchcoop_profiles p using (user_id);
+      select json_build_object('score', m.score, 'place', 1 + (select count(*) from public.couchcoop_weeks o where o.game = b.game and o.board = b.board and o.week = monday and o.cheat = bad and o.score > m.score and (who is null or o.user_id = any (who)))) into mine
+        from public.couchcoop_weeks m where m.game = b.game and m.board = b.board and m.week = monday and m.user_id = me;
+    elsif not p_week then
+      select json_agg(json_build_object('place', x.place, 'name', p.name, 'score', x.score, 'me', x.user_id is not distinct from me) order by x.score desc, x.at) into t from
+        (select y.*, rank() over (order by y.score desc) as place from (select user_id, score, at from public.couchcoop_scores where game = b.game and board = b.board and cheat = bad and (who is null or user_id = any (who)) order by score desc, at limit n) y) x join public.couchcoop_profiles p using (user_id);
+      select json_build_object('score', m.score, 'place', 1 + (select count(*) from public.couchcoop_scores o where o.game = b.game and o.board = b.board and o.cheat = bad and o.score > m.score and (who is null or o.user_id = any (who)))) into mine
+        from public.couchcoop_scores m where m.game = b.game and m.board = b.board and m.user_id = me;
+    end if;
+    r := r || json_build_object('game', b.game, 'board', b.board, 'title', b.title, 'unit', b.unit, 'weekly', b.weekly, 'cheaters', bad, 'top', coalesce(t, '[]'), 'me', mine);
+  end loop;
+  return array_to_json(r);
+end $$;
 
 -- ------------------------------------------------------------------------------------------------ who may call what
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'couchcoop\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.name not like 'couchcoop\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
-    if f.name in ('couchcoop_count_play', 'couchcoop_leaderboards') then execute format('grant execute on function %s to anon', f.sig); end if;
+    if f.name in ('couchcoop_count_play', 'couchcoop_report_error', 'couchcoop_leaderboards') then execute format('grant execute on function %s to anon', f.sig); end if;
   end loop;
 end $$;
 

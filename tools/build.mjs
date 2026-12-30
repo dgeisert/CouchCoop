@@ -11,6 +11,7 @@ const games = JSON.parse(await readFile(join(root, 'games.json'), 'utf8'));
 const env = { ...parseEnv(await readFile(join(root, '.env.local'), 'utf8').catch(() => '')), ...process.env };
 const RELAY = env.RELAY || 'https://jamference-multi.fly.dev';   // RELAY=http://localhost:8090 tries everything on this machine: see npm start
 const site = JSON.parse(await readFile(join(root, 'site.json'), 'utf8'));
+const { PUBLIC_GAMES } = await import('../../base-game/web/couchkit/util.js');   // the one switch for public games. While it is off, /live/ exists but nothing links to it
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fail = (m) => { console.error('Build stopped: ' + m); process.exit(1); };
 
@@ -52,9 +53,9 @@ const layout = await readFile(join(root, 'templates/layout.html'), 'utf8'), game
 const fill = (s, v) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in v ? v[k] : fail(`nothing to put in ${m}`)));
 const facts = { ...Object.fromEntries(Object.entries(site).map(([k, v]) => [k, esc(v)])), icoLine: site.ico ? ` ICO registration: ${esc(site.ico)}.` : '' };
 if (!site.ico) console.warn('Note: "ico" in site.json is empty, so no ICO registration number is shown.');
-const paths = [];
+const paths = [], MANY = 10;   // from this many games on, the front page has a search box, filters and a sort menu
 async function writePage(path, meta, body) {
-  const v = { path, robots: meta.robots ? `<meta name="robots" content="${meta.robots}">\n` : '', image: meta.image || '/covers/' + games[0].id + '.jpg', head: meta.head || '', class: meta.class || '', title: esc(meta.title), description: esc(meta.description),
+  const v = { path, robots: meta.robots ? `<meta name="robots" content="${meta.robots}">\n` : '', image: meta.image || '/covers/' + games[0].id + '.jpg', head: meta.head || '', livelink: PUBLIC_GAMES ? '<a href="/live/">Public games</a>' : '', class: meta.class || '', title: esc(meta.title), description: esc(meta.description),
     scripts: meta.script ? `<script type="module" src="${meta.script}"></script>\n` : '', ...facts };
   let html = fill(layout, { ...v, body: '\0' }).replace('\0', () => body).replace(`<a href="${path}"`, `<a aria-current="page" href="${path}"`);
   if (path === '/404.html') { await writeFile(join(dist, '404.html'), html); return; }
@@ -71,18 +72,19 @@ const card = (g, n) => `    <article class="game" data-id="${g.id}" data-n="${n}
       <a class="details" href="/games/${g.id}/" aria-label="Details about ${esc(g.title)}">Details</a>
     </article>`;
 const tags = [...new Set(games.flatMap((g) => g.tags))].map((t) => [t, games.filter((g) => g.tags.includes(t)).length]).filter(([, n]) => n > 1 || games.length < 8).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t]) => t);
-const extra = { ...facts, cards: games.map(card).join('\n'), filters: ['Couch', 'Online', 'Single player', ...tags].map((t) => `<button type="button" class="chip" data-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('') };
+const extra = { ...facts, find: games.length < MANY ? 'hidden' : '', openhome: PUBLIC_GAMES ? '<section class="band" id="open" hidden><h2>Public games you can join now</h2><div id="live" class="live"></div><p><a href="/live/">See all public games</a></p></section>' : '', cards: games.map(card).join('\n'), filters: ['Couch', 'Online', 'Single player', ...tags].map((t) => `<button type="button" class="chip" data-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('') };
 for (const f of (await readdir(join(root, 'pages'))).filter((x) => x.endsWith('.html'))) {
   const text = await readFile(join(root, 'pages', f), 'utf8'), cut = text.indexOf('\n\n');
   const meta = Object.fromEntries(text.slice(0, cut).split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
+  if (f === 'live.html' && !PUBLIC_GAMES) meta.robots = 'noindex';
   await writePage(f === 'index.html' ? '/' : f === '404.html' ? '/404.html' : `/${f.slice(0, -5)}/`, meta, fill(text.slice(cut + 2), extra));
 }
 for (const g of games) {
   const online = g.modes.includes('Online'), shots = (await readdir(join(root, 'public/media', g.id))).filter((f) => /^shot\d.*\.jpg$/.test(f)).sort();
   const ld = { '@context': 'https://schema.org', '@type': 'VideoGame', name: g.title, description: g.tagline, url: `https://couchcoop.io/games/${g.id}/`, image: `https://couchcoop.io/covers/${g.id}.jpg`, genre: g.tags, gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', playMode: [...(g.players[1] > 1 ? ['MultiPlayer', 'CoOp'] : []), ...(g.modes.includes('Single player') ? ['SinglePlayer'] : [])], numberOfPlayers: { '@type': 'QuantitativeValue', minValue: g.players[0], maxValue: g.players[1] }, datePublished: g.added, offers: { '@type': 'Offer', price: 0, priceCurrency: 'GBP' }, publisher: { '@type': 'Organization', name: site.company } };
   await writePage(`/games/${g.id}/`, { title: `${g.title}: play free on Couch Coop`, description: g.tagline, image: `/covers/${g.id}.jpg`, script: '/js/gamepage.js', head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` }, fill(gamePage, {
-    id: g.id, title: esc(g.title), tagline: esc(g.tagline), players: people(g.players), modes: esc(g.modes.join(', ')), minutes: esc(g.minutes), tags: esc(g.tags.join(', ')), note: g.note ? `<p class="facts">${esc(g.note)}.</p>` : '',
-    anyone: online ? '<button type="button" class="quiet" id="any">Play with anyone</button>' : '', live: online ? '<section><h2>Public games now</h2><div id="live" class="live"></div></section>' : '',
+    id: g.id, title: esc(g.title), tagline: esc(g.tagline), players: people(g.players), modes: esc(g.modes.join(', ')), minutes: esc(g.minutes), tags: esc(g.tags.join(', ')), note: g.note ? `<p class="needs"${g.needs ? ` data-needs="${g.needs}"` : ''}><b>Before you start:</b> ${esc(g.note)}.</p>` : '',
+    anyone: online && PUBLIC_GAMES ? '<button type="button" class="quiet" id="any">Play with anyone</button>' : '', live: online && PUBLIC_GAMES ? '<section><h2>Public games now</h2><div id="live" class="live"></div></section>' : '',
     about: g.about.map((p) => `<p>${esc(p)}</p>`).join(''), features: g.features.map((f) => `<li>${esc(f)}</li>`).join(''), controls: g.controls.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join(''),
     shots: shots.map((f, i) => `<img src="/media/${g.id}/${f}" alt="${esc(g.title)}, picture ${i + 1}" width="960" height="540" loading="lazy">`).join(''),
     more: games.filter((x) => x !== g).map((x) => [x, x.tags.filter((t) => g.tags.includes(t)).length]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => `<a href="/games/${x.id}/"><img src="/media/${x.id}/cover.jpg" alt="" width="630" height="500" loading="lazy">${esc(x.title)}</a>`).join('') }));
@@ -106,7 +108,7 @@ for (const f of (await readdir(dist, { recursive: true })).filter((x) => x.endsW
   const code = html.replace(/<!--[\s\S]*?-->/g, ''), bad = /<[a-z][^>]*\son[a-z]+\s*=/i.exec(code.replace(/<script[\s\S]*?<\/script>/g, ''));
   if (bad) fail(`${f} has a handler inside its HTML, which the site does not allow: ${bad[0].slice(0, 120)}`);
   const hashes = [...code.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, t]) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`);
-  const rule = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' data: blob: ${servers}; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'`;
+  const rule = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' data: blob: ${servers}; object-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'self'`;
   if (!/<head[^>]*>/.test(html)) fail(`${f} has no <head>.`);
   return html.replace(/<head[^>]*>/, (h) => `${h}\n<meta http-equiv="Content-Security-Policy" content="${rule}">`);
 });

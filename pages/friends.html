@@ -8,9 +8,11 @@ script: /js/friendspage.js
   <p id="say" role="status">Loading…</p>
   <div id="in" hidden>
     <form id="add" class="row"><label>Add a friend by their player name <input id="who" maxlength="20" autocomplete="off" spellcheck="false" required></label><button>Send request</button></form>
+    <label class="check"><input id="asks" type="checkbox"><span>Other players can send me friend requests</span></label>
+    <p class="facts" id="asksoff">Requests are off, so nobody can send you one. You still become friends with someone when you have both asked each other.</p>
     <section id="asked" hidden><h2>Friend requests</h2><div class="people"></div></section>
     <section id="list"><h2>Your friends</h2><div class="people"></div></section>
     <section id="sent" hidden><h2>Waiting for an answer</h2><div class="people"></div></section>
     <section id="blocked" hidden><h2>Blocked</h2><div class="people"></div></section>
-    <p class="facts">Friends see which game you are playing, and can join when your game is public or you invited friends. You can turn that off on <a href="/account/">your account page</a>. To report a player, <a href="mailto:{{email}}?subject=Report%20a%20player">write to us</a>.</p>
+    <p class="facts">Friends see which game you are playing, and can join when you invited friends. You can turn that off on <a href="/account/">your account page</a>. To report a player, <a href="mailto:{{email}}?subject=Report%20a%20player">write to us</a>.</p>
   </div>

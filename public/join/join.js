@@ -11,7 +11,8 @@ async function find(raw) {
   $('text').textContent = `Looking for ${code}…`;
   let rooms;
   // the relay sleeps when nobody is playing, so the first answer can take a few seconds
-  try { rooms = (await (await fetch(RELAY + '/api/find?code=' + code, { cache: 'no-store', signal: AbortSignal.timeout(15000) })).json()).rooms; }
+  const ask = (path) => fetch(RELAY + path, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  try { let r = await ask('/api/find?code=' + code); if (r.status === 404) r = await ask('/api/rooms'); rooms = (await r.json()).rooms; }   // 404: a relay from before codes had their own lookup
   catch (e) { $('text').textContent = 'The game server did not answer. Check your connection and try again.'; return; }
   const found = findRooms(code, rooms, GAMES);
   if (found.length === 1) { location.replace(found[0].url); return; }

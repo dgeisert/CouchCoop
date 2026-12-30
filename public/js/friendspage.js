@@ -18,11 +18,14 @@ async function load() {
   section('blocked', d.blocked.map((n) => person(n, '', b('Unblock', () => act(() => rpc('block', { p_name: n, p_blocked: false }))))));
 }
 const block = (n) => { if (confirm(`Block ${n}? They will not be able to send you requests or see what you play. They are not told.`)) act(() => rpc('block', { p_name: n, p_blocked: true }), `${n} is blocked.`); };
-$('add').onsubmit = (e) => { e.preventDefault(); const n = $('who').value.trim(); act(() => rpc('friend_ask', { p_name: n }), (r) => { $('who').value = ''; return r === 'friends' ? `You and ${n} are friends.` : `Request sent to ${n}.`; }); };
+$('add').onsubmit = (e) => { e.preventDefault(); const n = $('who').value.trim(); act(() => rpc('friend_ask', { p_name: n }), (r) => { $('who').value = ''; return r === 'friends' ? `You and ${n} are friends.` : `If ${n} plays here and takes friend requests, they will see yours. If they have them switched off, ask them to send you one too.`; }); };
 try {
   if (!on) throw new Error('Accounts are not switched on yet.');
   const me = await account();
   if (!me) say(el('a', { href: '/account/' }, 'Sign in'), ' to add friends and see what they are playing.');
   else if (!me.name) say(el('a', { href: '/account/' }, 'Pick a player name'), ' first. Friends find you by it.');
-  else { say(`Your player name is ${me.name}. Friends can add you by it.`); $('in').hidden = false; await load(); setInterval(() => { if (!document.hidden) load(); }, 15000); }
+  else { say(`Your player name is ${me.name}. Friends can add you by it.`); $('in').hidden = false;
+    const show = (on) => { $('asks').checked = on; $('asksoff').hidden = on; }; show(me.asks);
+    $('asks').onchange = async () => { const on = $('asks').checked; try { await rpc('set_asks', { p_asks: on }); show(on); say(on ? 'Others can now send you requests.' : 'Requests are off.'); last = ''; await load(); } catch (e) { show(!on); say(e.message); } };
+    await load(); setInterval(() => { if (!document.hidden) load(); }, 15000); }
 } catch (e) { say(e.message); }
