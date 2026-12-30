@@ -1,0 +1,24 @@
+title: Couch Coop: party games with your phone as the controller
+description: Free party games for the big screen. Join with your phone, play online or on your own. No app and no account.
+script: /js/home.js
+
+  <h1>Party games for the big screen. Your phone is the controller.</h1>
+  <p class="lead">Free to play, in your browser. No app to install and no account to make.</p>
+  <form class="find" role="search" id="find">
+    <label class="hide" for="q">Search games</label>
+    <input id="q" type="search" placeholder="Search games" autocomplete="off">
+    <div class="chips" role="group" aria-label="Filter games" id="filters">{{filters}}</div>
+    <label class="sort">Sort <select id="sort"><option value="picks">Our order</option><option value="new">Newest</option><option value="name">Name</option></select></label>
+    <button type="button" class="quiet" id="pause">Pause covers</button>
+  </form>
+  <p id="none" role="status" hidden>No game matches that. <button type="button" class="link" id="clear">Show all games</button></p>
+  <div class="games" id="games">
+{{cards}}
+  </div>
+  <section class="band" id="open" hidden><h2>Public games you can join now</h2><div id="live" class="live"></div><p><a href="/live/">See all public games</a></p></section>
+  <h2>How it works</h2>
+  <dl class="ways">
+    <div><dt>Couch co-op</dt><dd>One shared screen. Scan the code and your phone becomes a controller. Keyboards and gamepads work too.</dd></div>
+    <div><dt>Online</dt><dd>Host a game and send friends the code, or make it public and play with anyone.</dd></div>
+    <div><dt>Single player</dt><dd>Just you, on any computer. Your progress is kept for next time.</dd></div>
+  </dl>

@@ -1,30 +1,43 @@
 [
   {
-    "id": "snowball",
-    "prefix": "sb-",
-    "title": "Snowball Battlegrounds",
+    "id": "snowball", "prefix": "sb-", "title": "Snowball Battlegrounds",
     "tagline": "Lead a whole squad into a snowball fight between up to four teams.",
-    "modes": ["Couch", "Online", "Single player"],
-    "players": "1 to 8 players",
+    "about": ["Each player is a captain with a squad that follows them, packs snowballs and throws on command. Recruit lost kids, build up your numbers and take the field from the other teams.",
+      "Pick a mode, two to four teams and a length. Computer captains fill the empty places, so it works with one player or eight."],
+    "features": ["Four modes: Snowball Fight, Capture the Flag, King of the Hill and Last Man Standing", "Two to four teams, with co-op groups inside a team", "Battles of 3, 5 or 8 minutes"],
+    "controls": [["Phone", "Left thumb moves, with buttons to throw and to pack snowballs"], ["Keyboard", "WASD moves, hold Space to aim and let go to throw, E packs a snowball"], ["Gamepad", "Left stick moves, A or RT throws, X or LT packs a snowball"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Teams", "Action", "Winter"], "minutes": "3 to 8 minutes", "added": "2026-12-20",
+    "boards": [
+      { "id": "battle-3", "title": "3 minute battle", "unit": "points", "max": 1500 },
+      { "id": "battle-5", "title": "5 minute battle", "unit": "points", "max": 2500 },
+      { "id": "battle-8", "title": "8 minute battle", "unit": "points", "max": 4000 },
+      { "id": "wins", "title": "Battles won", "unit": "wins", "max": 100000 },
+      { "id": "flags", "title": "Flags captured", "unit": "flags", "max": 100000 },
+      { "id": "hill", "title": "Longest hold of the hill", "unit": "points", "max": 5000 }
+    ],
     "source": "../snowball-fight/web"
   },
   {
-    "id": "meowy",
-    "prefix": "mc-",
-    "title": "Meowy Christmas Dinner",
+    "id": "meowy", "prefix": "mc-", "title": "Meowy Christmas Dinner",
     "tagline": "Cook Christmas dinner together while the cats try very hard to help.",
-    "modes": ["Couch", "Online", "Single player"],
-    "players": "1 to 8 players",
+    "about": ["The guests are on their way and the kitchen is a mess. Chop, boil and bake every dish on the menu and get it to the table before they arrive.",
+      "The cats have other plans. Boop them off the counters, clean up after them and keep the house cozy to earn every star."],
+    "features": ["40 levels, from a small cottage to a big house", "Everyone cooks in the same kitchen, with up to eight chefs", "Your stars and levels come with you to a friend's house"],
+    "controls": [["Phone", "Left thumb moves, one big button picks up, cooks and boops"], ["Keyboard", "WASD moves and E acts, or the arrow keys and Enter"], ["Gamepad", "Left stick moves, A acts"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Cooking", "Family", "Winter"], "minutes": "2 to 6 minutes", "added": "2026-12-20",
+    "boards": [{ "id": "stars", "title": "Total stars", "unit": "stars", "max": 120 }],
     "source": "../GraceChristmas/web"
   },
   {
-    "id": "survivor",
-    "prefix": "cc-",
-    "title": "Survivor Dungeon Co-op",
+    "id": "survivor", "prefix": "cc-", "title": "Survivor Dungeon Co-op",
     "tagline": "Fight through a dungeon of monsters, picking upgrades between rooms.",
-    "modes": ["Couch", "Single player"],
-    "players": "1 to 8 players",
+    "about": ["Your hero fights by itself. You move, dodge and time your ability while hundreds of monsters close in from every side.",
+      "Clear a room, pick an upgrade, choose the next door. Every floor ends with a boss, and every run unlocks something for the next one."],
+    "features": ["18 classes, each with a choice of abilities", "Build your hero on your own phone, down to the hat", "Classes you unlock are open to the whole party when you visit"],
+    "controls": [["Phone", "Left thumb moves, with buttons for dash and ability"], ["Keyboard", "WASD moves, Space dashes, E is your ability"], ["Gamepad", "Left stick moves, A dashes, X is your ability"]],
+    "modes": ["Couch", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action", "Dungeon"], "minutes": "10 to 40 minutes", "added": "2026-12-20",
     "note": "Needs Chrome or Edge on the big screen",
+    "boards": [{ "id": "floor", "title": "Deepest floor", "unit": "floors", "max": 500 }, { "id": "kills", "title": "Most monsters in one run", "unit": "monsters", "max": 200000 }],
     "source": "../SurvivorCoopParty/export/itch"
   }
 ]

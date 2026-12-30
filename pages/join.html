@@ -1,0 +1,10 @@
+title: Join a game: Couch Coop
+description: Enter a room code to join a Couch Coop game.
+robots: noindex
+class: narrow
+script: /join/join.js
+
+  <h1 id="title">Join a game</h1>
+  <p id="text" role="status">Enter the code shown on the main screen.</p>
+  <div id="choices" class="choices"></div>
+  <form class="join" id="form"><label for="code">Room code</label><input id="code" name="code" maxlength="8" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" required pattern="[A-Za-z]{4,8}" title="The letters shown on the main screen"><button>Join</button></form>

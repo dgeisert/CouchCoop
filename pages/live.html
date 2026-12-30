@@ -1,0 +1,13 @@
+title: Public games: Couch Coop
+description: Every public game open right now, with how many players are in. Join one, or play with anyone.
+script: /js/livepage.js
+
+  <h1>Public games</h1>
+  <p class="lead">Games anyone can join. The list updates by itself.</p>
+  <div class="find">
+    <label class="inline">Your name <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false"></label>
+    <button type="button" id="any">Play with anyone</button>
+    <div class="chips" role="group" aria-label="Show games" id="which"></div>
+  </div>
+  <p id="say" role="status"></p>
+  <div id="live" class="live" aria-live="polite"><p class="facts">Looking for games…</p></div>

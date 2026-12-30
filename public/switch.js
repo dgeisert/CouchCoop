@@ -5,13 +5,13 @@
 //
 //   games                                  the other games: [{ id, title, couch, online, solo }]
 //   pick({ mode, onPick(id) })             shows the picker; mode is 'couch', 'online' or 'solo'
-//   move(id, { mode, code, name, send })   main screen: tells everyone, then opens the game here
+//   move(id, { mode, code, name, public, send })   main screen: tells everyone, then opens the game here (public: listed there too)
 //   follow(id, { code, name })             phone or online player: go where the main screen went
 //   lost({ code, name }), found()          the main screen went away / is back: look for it in the other games
 //   arrival                                { code, name } when this page was opened by a move, else null
 //   waiting(), arrived()                   true while the new game's main screen may still be loading; stop waiting
 //
-// A main screen opened by a move has ?host=couch|online|solo in its address, and ?room=CODE.
+// A main screen opened by a move has ?host=couch|online|solo in its address, ?room=CODE, and ?public=1 for a listed game.
 (() => {
   const { game, page } = document.currentScript.dataset;           // page: 'main' or 'phone'
   const ALL = '__GAMES__', RELAY = '__RELAY__';
@@ -42,7 +42,7 @@
     const g = games.find((x) => x.id === id);
     if (!canMove(id) || !g[o.mode]) return false;
     if (o.mode !== 'solo') { o.send({ k: 'mv', g: id }); setTimeout(() => o.send({ k: 'mv', g: id }), 250); }
-    open(id, 'index.html', o.mode === 'solo' ? { host: 'solo' } : { room: o.code, host: o.mode }, o);
+    open(id, 'index.html', o.mode === 'solo' ? { host: 'solo' } : { room: o.code, host: o.mode, ...(o.public && { public: 1 }) }, o);
     return true;
   }
   function follow(id, o) {
@@ -63,11 +63,11 @@
       if (Date.now() > until) return found();
       const mine = search;
       try {
-        const { rooms } = await (await fetch(base + '/api/rooms', { cache: 'no-store' })).json();
+        const { rooms } = await (await fetch(base + '/api/find?code=' + code, { cache: 'no-store' })).json();
         const g = search === mine && games.find((x) => rooms.some((r) => r.room === x.prefix + code && (r.where === 'Online') === (page === 'main')));
         if (g) follow(g.id, o);
       } catch (e) { /* offline: try again */ }
-    }, 4000);
+    }, 5000);
   }
   function found() { clearInterval(search); search = null; }
 

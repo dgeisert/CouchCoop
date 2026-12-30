@@ -2,12 +2,18 @@
   "name": "couchcoop-site",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node tools/build.mjs",
-    "start": "node tools/build.mjs && node tools/serve.mjs",
+    "start": "RELAY=http://localhost:8090 node tools/build.mjs && node tools/serve.mjs 8090 --relay",
     "test": "node --test tools/*.test.mjs",
     "deploy": "node tools/build.mjs && npx vercel deploy --cwd dist --prod",
-    "preview": "node tools/build.mjs && npx vercel deploy --cwd dist"
+    "preview": "node tools/build.mjs && npx vercel deploy --cwd dist",
+    "sql": "node tools/sql.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

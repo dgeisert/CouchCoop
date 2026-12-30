@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{robots}}<link rel="canonical" href="https://couchcoop.io{{path}}">
+<meta name="theme-color" content="#0f3b36">
+<meta property="og:site_name" content="Couch Coop">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://couchcoop.io{{path}}">
+<meta property="og:image" content="https://couchcoop.io{{image}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/site.css">
+{{head}}</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header>
+  <a class="mark" href="/"><img src="/icon.svg" alt="" width="40" height="40">Couch Coop</a>
+  <nav aria-label="Main"><a href="/">Games</a><a href="/live/">Public games</a><a href="/scores/">Leaderboards</a><a href="/friends/">Friends</a><a href="/account/" id="navAccount">Sign in</a></nav>
+  <form action="/join/" class="join">
+    <label for="topcode">Room code</label>
+    <input id="topcode" name="code" maxlength="8" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" required pattern="[A-Za-z]{4,8}" title="The letters shown on the main screen">
+    <button>Join</button>
+  </form>
+</header>
+<main id="main" class="{{class}}">
+{{body}}
+</main>
+<footer>
+  <nav aria-label="Legal"><a href="/terms/">Terms of Service</a><a href="/privacy/">Privacy Policy</a><a href="/cookies/">Cookies</a><button type="button" class="link" data-cookies>Cookie choice</button><a href="mailto:{{email}}">Contact</a></nav>
+  <p>Couch Coop is run by {{company}}, registered in {{registered}}, company number {{number}}.<br>Registered office: {{address}}.{{icoLine}}</p>
+</footer>
+<script type="module" src="/js/site.js"></script>
+{{scripts}}</body>
+</html>

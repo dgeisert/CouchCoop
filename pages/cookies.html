@@ -1,0 +1,22 @@
+title: Cookies: Couch Coop
+description: What Couch Coop keeps in your browser, and your choice.
+class: text
+
+  <h1>Cookies and browser storage</h1>
+  <p class="facts">Last updated {{updated}}</p>
+  <p>Couch Coop sets no advertising or tracking cookies. It keeps a few things in your browser's own storage, which the law treats in the same way as cookies.</p>
+  <h2>Always on, because the site needs them</h2>
+  <div class="scroll"><table>
+    <tr><th>Name</th><th>What it is for</th><th>How long</th></tr>
+    <tr><td>couchcoop.consent</td><td>Your choice on this page</td><td>Until you clear your browser</td></tr>
+    <tr><td>couchcoop-auth, couchcoop.me</td><td>Keeps you signed in, and shows your player name</td><td>Until you sign out</td></tr>
+    <tr><td>couchcoop.save.*</td><td>Your progress in each game</td><td>Until you clear your browser or delete your data</td></tr>
+    <tr><td>couchcoop.name, couchcoop.still</td><td>The name you typed, and whether covers move</td><td>Until you clear your browser</td></tr>
+    <tr><td>couchcoop.move, and room codes</td><td>Moves you between games with the same group</td><td>Until you close the tab</td></tr>
+    <tr><td>Names starting with sb., mc., cc. or ransom-save</td><td>Settings inside each game, such as volume and your character's look</td><td>Until you clear your browser</td></tr>
+  </table></div>
+  <h2>Only if you say yes</h2>
+  <p><b>Play counts.</b> When you have played a game for 20 seconds, we add one to that game's number for the day. We send only the name of the game and whether you opened or joined it. Nothing extra is stored in your browser and we cannot tell it was you.</p>
+  <p>Your choice now: <b id="choice">not made yet</b>.</p>
+  <p><button type="button" data-cookies>Change my choice</button></p>
+  <script type="module">const show = () => { const v = localStorage.getItem('couchcoop.consent'); document.getElementById('choice').textContent = v === 'yes' ? 'play counts are allowed' : v === 'no' ? 'play counts are off' : 'not made yet'; }; show(); addEventListener('consent', show);</script>

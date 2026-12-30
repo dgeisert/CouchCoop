@@ -1,0 +1,20 @@
+  <article class="gamepage" data-game="{{id}}">
+    <div class="top">
+      <img class="film" src="/media/{{id}}/cover.jpg" data-still="/media/{{id}}/cover.jpg" data-film="/media/{{id}}/cover.webp" alt="{{title}} being played" width="630" height="500">
+      <div>
+        <h1>{{title}}</h1>
+        <p class="lead">{{tagline}}</p>
+        <div class="buttons"><a class="play big" href="/play/{{id}}/">Play</a>{{anyone}}<button type="button" class="link" id="pause">Pause covers</button></div>
+        {{note}}
+        <dl class="facts2"><div><dt>Players</dt><dd>{{players}}</dd></div><div><dt>Ways to play</dt><dd>{{modes}}</dd></div><div><dt>A game takes</dt><dd>{{minutes}}</dd></div><div><dt>Tags</dt><dd>{{tags}}</dd></div></dl>
+      </div>
+    </div>
+    <div class="shots">{{shots}}</div>
+    <div class="cols">
+      <section><h2>About</h2>{{about}}<ul>{{features}}</ul></section>
+      <section><h2>Controls</h2><table class="keys">{{controls}}</table></section>
+    </div>
+    {{live}}
+    <section><h2>Leaderboards</h2><div id="boards"></div></section>
+    <section><h2>More games</h2><div class="more">{{more}}</div></section>
+  </article>
