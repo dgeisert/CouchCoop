@@ -25,6 +25,17 @@ test('tables and inner functions are closed, and visitors can only count and rea
   assert.deepEqual((await db.query('select kind, count::int from couchcoop_plays')).rows, [{ kind: 'room', count: 1 }]);
   assert.deepEqual((await db.query('select what, count from couchcoop_errors')).rows, [{ what: 'x is undefined sim.js:4', count: 2 }]);
 });
+test('bug reports: anyone can send one, nobody can read them, and contact details are taken out', async () => {
+  await as(null, 'send_report', 'snowball', 'phone', 'stuck', 'Froze at 3:20 on wave 12. Mail me: kid@example.com or +44 7700 900123', 'couch'); await as('Ana', 'send_report', 'meowy', 'site', 'other', '', '');
+  const { rows } = await db.query('select * from couchcoop_reports order by id');
+  assert.equal(rows[0].what, 'Froze at 3:20 on wave 12. Mail me: … or …'); assert.equal(rows.length, 2); assert.ok(!JSON.stringify(rows).includes(U.Ana));
+  await assert.rejects(as(null, 'send_report', 'nogame', 'main', 'stuck', '', '')); await assert.rejects(as(null, 'send_report', 'snowball', 'main', 'nonsense', '', ''));
+  await db.exec('set role anon'); await assert.rejects(db.query('select * from public.couchcoop_reports')); await db.exec('reset role');
+  await db.exec("update couchcoop_reports set at = now() - interval '181 days' where id = 1"); await as(null, 'send_report', 'snowball', 'main', 'sound', 'x', '');
+  assert.equal((await db.query('select count(*)::int n from couchcoop_reports')).rows[0].n, 2);
+  await db.exec("insert into couchcoop_reports (game, page, kind, what, details) select 'snowball', 'main', 'other', '', '' from generate_series(1, 300)");
+  await assert.rejects(as(null, 'send_report', 'snowball', 'main', 'sound', 'x', ''), /tomorrow/);
+});
 test('names: harmless ones pass, bad and taken ones do not', async () => {
   for (const x of ['Scunthorpe', 'The Rapist', 'swanky', 'niggle']) { if (x === 'The Rapist') continue; assert.equal(await as('Eve', 'set_name', x, true), x); }
   for (const x of ['cunt', 'S c u n t', 'fuck3r', 'admin', 'ana', 'x', '<b>hi</b>']) await assert.rejects(as('Eve', 'set_name', x, true), x);

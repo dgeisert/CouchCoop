@@ -4,8 +4,8 @@ export default {
   url: 'index.html?host=couch&relay=here', seconds: 5, still: 1.5, headed: true, between: 3500,
   async play({ page, base, wait }) {
     for (const w of ws.splice(0)) w.close();
-    await page.waitForFunction(() => sessionStorage['cc.code'], null, { timeout: 60000 }); await wait(9000);
-    const code = await page.evaluate(() => sessionStorage['cc.code']); let phase = '';
+    await page.waitForFunction(() => window.__game?.room?.up && window.__game.room.code, null, { timeout: 60000 }); await wait(9000);
+    const code = await page.evaluate(() => window.__game.room.code); let phase = '';
     [['Robin', 0, 2], ['Sam', 1, 0], ['Alex', 2, 5], ['Kit', 1, 3]].forEach(([name, cls, col], k) => {
       const w = new WebSocket(base.replace(/^http/, 'ws') + '/mp'); ws.push(w); let me = 0, dash = 0, use = 0, v = 1;
       const send = (m) => w.readyState === 1 && w.send(JSON.stringify({ t: 'fx', ...m }));

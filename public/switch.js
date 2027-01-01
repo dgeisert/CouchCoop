@@ -5,7 +5,7 @@
 //
 //   games                                  the other games: [{ id, title, couch, online, solo }]
 //   pick({ mode, onPick(id) })             shows the picker; mode is 'couch', 'online' or 'solo'
-//                                          (id is 'party' for a party night: hand it to move() like any other)
+//                                          (id is 'party' for a party night, 'vote' to let everyone vote: hand it to move() like any other)
 //   party                                  { round, rounds } during a party night, else null: play something short
 //   round(people, { send, go })            main screen, after a round: people is [{ n: name, s: score }]. go(id) is the game's own
 //                                          way of moving on, which ends its room and calls move(). In a party night it
@@ -15,6 +15,8 @@
 //   follow(id, { code, name })             phone or online player: go where the main screen went
 //   lost({ code, name }), found()          the main screen went away / is back: look for it in the other games
 //   arrival                                { code, name } when this page was opened by a move, else null
+//   host(room), player(link)               couchkit's connections, for the vote: createRoom and PlayerLink call these themselves
+//   ballot(message), voted(id, choice)     the vote's messages ({k:'bal'}): couchkit hands them over, a game never sees them
 //   waiting(), arrived()                   true while the new game's main screen may still be loading; stop waiting
 //
 // A main screen opened by a move has ?host=couch|online|solo in its address, ?room=CODE, and ?public=1 for a listed game.
@@ -56,7 +58,7 @@
     const next = was.i + 1 < was.list.length ? was.list[was.i + 1] : '';
     keepParty(next ? { ...was, i: was.i + 1, pts } : null);
     const m = { k: 'pts', l: Object.entries(pts).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, p]) => [n, p, rows.find((r) => r.n === n)?.p || 0]), next, r: was.i + 1, of: was.list.length };
-    setTimeout(() => { o.send?.(m); show(m, next ? () => o.go(next) : null); }, 6000);          // the game's own results come first
+    setTimeout(() => { if (moving || vote || (next && !party)) return; o.send?.(m); show(m, next ? () => o.go(next) : null); }, 6000);   // the game's own results come first
     return true;
   }
   /** The standings over the game. go: what the main screen does next. Without it there is only a way to close them. */
@@ -88,6 +90,8 @@
     if (page === 'main' && o.send) setTimeout(go, 600); else go();   // let the message out before this page closes
   }
   function move(id, o) {
+    if (id === 'vote') return startVote(o);
+    if (vote && !vote.won) { room?.ending(false); return false; }            // a late press on a phone: the vote decides
     if (id === 'party') {
       const list = partyList(o.mode); if (!list || moving) return false;
       keepParty({ list, i: 0, pts: {} }); id = list[0];
@@ -125,23 +129,105 @@
   }
   function found() { clearInterval(search); search = null; }
 
+  // ------------------------------------------------------------------ voting for the next game
+  // The main screen counts. It tells everyone how the vote stands, on every change and once a second, so a phone that joins late or
+  // reconnects is in it too: { k:'bal', n: this vote, l: [ids], c: [votes], s: seconds left, v: voted, of: voters, w?: winner, tie? } or { k:'bal', n, end: 1 }.
+  // A player answers { k:'bal', n, g: id }, where g is '' for "any of them", and repeats it, so a lost message does no harm.
+  const VOTE_SECONDS = 30, LAST_CALL = 5;
+  let room = null, link = null, vote = null, paper = null;            // vote: the main screen's count. paper: what this screen shows
+  const voters = () => (room?.up ? room.players.length + (room.mode === 'online' ? 1 : 0) : 0);   // online the host plays too
+  const canVote = () => (page === 'phone' ? !!link?.up && link.others.size > 1 : voters() > 1);
+  function startVote(o) {
+    room?.ending(false);                                              // nobody is leaving yet
+    if (vote || moving || page !== 'main' || !room || o.mode === 'solo') return false;
+    if (closePick) closePick();
+    keepParty(null);                                                  // choosing by hand ends a party night, and so does this
+    const l = [...games.filter((g) => g[o.mode]).map((g) => g.id), ...(partyList(o.mode) ? ['party'] : []), game];
+    vote = { n: Math.floor(Math.random() * 1e9), l, o, by: new Map(), until: Date.now() + VOTE_SECONDS * 1000, won: null, timer: setInterval(tally, 1000) };
+    tally();
+    return true;
+  }
+  function voted(id, g, n) {
+    if (!vote || vote.won || (n != null && n !== vote.n) || (g !== '' && !vote.l.includes(g)) || vote.by.get(id) === g) return;
+    vote.by.set(id, g); tally();
+  }
+  function tally() {
+    const V = vote; if (V.won) return;
+    const here = new Set(room.players); for (const id of V.by.keys()) if (id !== 'here' && !here.has(id)) V.by.delete(id);   // they left
+    const c = V.l.map((id) => [...V.by.values()].filter((g) => g === id).length), of = voters() + (room.mode !== 'online' && V.by.has('here') ? 1 : 0);
+    if (of && V.by.size >= of) V.until = Math.min(V.until, Date.now() + LAST_CALL * 1000);   // everyone has: a moment to change your mind
+    const s = Math.ceil((V.until - Date.now()) / 1000), m = { k: 'bal', n: V.n, l: V.l, c, s: Math.max(0, s), v: V.by.size, of };
+    if (s <= 0) {
+      const most = Math.max(...c), top = V.l.filter((id, i) => c[i] === most);
+      V.won = !V.by.size ? game : top[Math.floor(Math.random() * top.length)]; clearInterval(V.timer);
+      Object.assign(m, { w: V.won, tie: V.by.size && top.length > 1 ? 1 : 0 });
+      setTimeout(() => { if (vote !== V) return; if (V.won === game) return endVote(); room.ending(); vote = null; if (!move(V.won, V.o)) { vote = V; endVote(); } }, 3000);
+    }
+    room.send(m); drawVote(m);
+  }
+  function endVote() { if (!vote) return; clearInterval(vote.timer); const m = { k: 'bal', n: vote.n, end: 1 }; vote = null; room.ending(false); room.send(m); setTimeout(() => room.send(m), 250); shutVote(); }
+  function shutVote() { if (!paper) return; clearTimeout(paper.gone); paper = null; closePick = null; if (box) box.remove(); box = null; }
+  /** A player's screen: the main screen says how the vote stands. */
+  function ballot(m) {
+    if (moving || vote) return;
+    if (m.end) { if (paper && paper.n === m.n) shutVote(); return; }
+    const all = Array.isArray(m.l) && Array.isArray(m.c) ? m.l.map((id, i) => [id, +m.c[i] || 0]).filter(([id]) => id === 'party' || ALL.some((g) => g.id === id)) : [];
+    if (!all.length) return;
+    drawVote({ n: +m.n || 0, l: all.map((x) => x[0]), c: all.map((x) => x[1]), s: +m.s || 0, v: +m.v || 0, of: +m.of || 0, w: all.some(([id]) => id === m.w) ? m.w : null, tie: !!m.tie });
+    if (paper.mine != null && !m.w) link?.send({ k: 'bal', n: paper.n, g: paper.mine });
+    clearTimeout(paper.gone); paper.gone = setTimeout(shutVote, 6000);     // the main screen went away
+  }
+  const nameOf = (id) => (id === 'party' ? 'Party night' : id === game ? `Stay with ${titleOf(id)}` : titleOf(id));
+  function drawVote(m) {
+    if (!paper || paper.n !== m.n || !box) {
+      const inner = sheet(), P = paper = { n: m.n, mine: null, at: new Map(), gone: 0 };
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Vote for the next game');
+      P.head = el('h2'); P.line = el('p'); const top = el('div', 'top'); top.append(P.head, P.line); inner.append(top);
+      const list = el('div', 'gs'), wide = el('div', 'gs wide'); inner.append(list, wide);
+      const cast = (g) => { P.mine = g; if (vote) voted('here', g); else link?.send({ k: 'bal', n: P.n, g }); mark(); };
+      const mark = () => { for (const [id, b] of P.at) { const on = P.mine === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.mine.textContent = on ? 'Your vote' : ''; } };
+      const add = (id, text) => {
+        const card = id && id !== 'party' && id !== game, b = el('button', card ? 'g' : 'no'); b.type = 'button';
+        if (card) { const img = el('img'); img.src = `/covers/${id}.jpg`; img.alt = ''; b.append(img); }
+        b.append(el('span', '', text), b.mine = el('small', 'mine'), b.votes = el('b', 'votes')); b.onclick = () => cast(id); P.at.set(id, b); (card ? list : wide).append(b);
+      };
+      for (const id of m.l) add(id, nameOf(id));
+      add('', 'Any of them'); mark();
+      if (vote) { const no = el('button', 'no', 'Cancel the vote'); no.type = 'button'; no.onclick = endVote; wide.append(no); closePick = endVote; }
+      else { closePick = null; try { navigator.vibrate?.(60); } catch (e) { /* */ } }
+      if (page === 'main') list.querySelector('button').focus({ preventScroll: true });
+    }
+    m.l.forEach((id, i) => { const b = paper.at.get(id); if (!b) return; b.votes.textContent = m.c[i] ? `${m.c[i]} vote${m.c[i] > 1 ? 's' : ''}` : ''; b.classList.toggle('won', m.w === id); });
+    if (m.w) {
+      closePick = null; for (const b of box.querySelectorAll('button')) b.disabled = true;
+      paper.head.textContent = m.w === game ? `We stay with ${titleOf(m.w)}` : `${nameOf(m.w)} wins!`;
+      paper.line.textContent = !m.v ? 'Nobody voted.' : m.tie ? 'It was a tie, so this one was drawn at random.' : m.w === game ? 'That is what most of you want.' : 'Here we go.';
+      box.scrollTop = 0;
+    } else { paper.head.textContent = 'Vote for the next game'; paper.line.textContent = `${m.s} seconds left. ${m.v} of ${m.of} voted.`; }
+  }
+
   // ------------------------------------------------------------------ the picker
   const css = `
     @font-face { font-family: CCDisplay; src: url(/fonts/fredoka.ttf); font-display: swap; }
     #cc-pick { position: fixed; inset: 0; z-index: 2147483000; box-sizing: border-box; overflow: auto; -webkit-overflow-scrolling: touch; background: #0f3b36; color: #fff3dc; font: 600 18px/1.35 CCDisplay, system-ui, sans-serif; text-align: center; letter-spacing: normal; text-transform: none; text-shadow: none;
       padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
     #cc-pick * { box-sizing: border-box; }
-    #cc-pick .in { margin: auto; width: min(960px, 100%); }
+    #cc-pick .in { margin: auto; width: min(100%, max(960px, 162vh)); }
     #cc-pick h2 { font: 600 clamp(24px, 4vw, 40px)/1.1 CCDisplay, system-ui, sans-serif; color: inherit; margin: 0 0 4px; }
     #cc-pick p { margin: 0 0 16px; color: #b9d3c6; font: inherit; font-size: 16px; }
     #cc-pick .gs { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-    #cc-pick button { font: inherit; color: #0a2a27; background: #ffb631; border: 0; border-radius: 14px; cursor: pointer; margin: 0; box-shadow: none; touch-action: manipulation; }
-    #cc-pick .g { flex: 1 1 150px; max-width: 280px; padding: 8px 8px 12px; background: #fff3dc; display: block; width: auto; height: auto; }
+    #cc-pick .ways:empty { display: none; } #cc-pick button { font: inherit; color: #0a2a27; background: #ffb631; border: 0; border-radius: 14px; cursor: pointer; margin: 0; box-shadow: none; touch-action: manipulation; }
+    #cc-pick .g { flex: 0 1 clamp(150px, 25vh, 290px); padding: 8px 8px 12px; background: #fff3dc; display: block; width: auto; height: auto; }
     #cc-pick .g:hover:not(:disabled) { background: #ffd98a; } #cc-pick .g:disabled { opacity: .5; cursor: default; }
-    #cc-pick .g img { display: block; width: 100%; height: clamp(84px, 24vh, 200px); object-fit: cover; object-position: top; border-radius: 9px; margin-bottom: 8px; }
+    #cc-pick .g img { display: block; width: 100%; height: auto; aspect-ratio: 1.26; object-fit: cover; object-position: top; border-radius: 9px; margin-bottom: 8px; }
     #cc-pick .g small { display: block; font-size: 15px; font-weight: 400; }
     #cc-pick .no { margin-top: 18px; padding: 12px 26px; background: #245a52; color: #fff3dc; }
     #cc-pick .night { display: block; width: min(560px, 100%); margin: 0 auto 18px; padding: 12px 18px; } #cc-pick .night small { display: block; font-weight: 400; font-size: 15px; }
+    #cc-pick .ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 18px; } #cc-pick .ways .night { flex: 1 1 260px; max-width: 460px; margin: 0; }
+    #cc-pick .top { position: sticky; top: calc(-1 * max(16px, env(safe-area-inset-top))); z-index: 1; background: #0f3b36; padding: 8px 0; } #cc-pick .top p { margin: 0; } #cc-pick .top + .gs { margin-top: 14px; }
+    #cc-pick .g, #cc-pick .no { position: relative; } #cc-pick .wide { margin-top: 4px; } #cc-pick .wide .no { margin-top: 10px; }
+    #cc-pick .mine:empty, #cc-pick .votes:empty { display: none; } #cc-pick .votes { position: absolute; top: -8px; right: -8px; padding: 3px 11px; border-radius: 99px; background: #ff7a4d; color: #0a2a27; font-size: 16px; }
+    #cc-pick .on { box-shadow: 0 0 0 5px #ffb631; } #cc-pick .on .mine { font-weight: 600; display: block; font-size: 15px; } #cc-pick .won:disabled { opacity: 1; box-shadow: 0 0 0 7px #ffb631; } #cc-pick .no:disabled:not(.won) { opacity: .5; }
     #cc-pick .pts { list-style: none; margin: 14px auto; padding: 0; width: min(560px, 100%); font-size: clamp(18px, 2.6vw, 28px); } #cc-pick .pts li { display: flex; gap: 14px; padding: 6px 14px; border-radius: 10px; } #cc-pick .pts li:nth-child(odd) { background: #0a2a27; } #cc-pick .pts b { flex: 1; text-align: left; } #cc-pick .pts i { font-style: normal; color: #ffb631; }
     #cc-pick :focus-visible { outline: 4px solid #ff7a4d; outline-offset: 3px; }`;
   let box = null, closePick = null;
@@ -161,9 +247,14 @@
     const from = document.activeElement, inner = sheet();
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Play something different');
     inner.append(el('h2', '', 'Play something different'), el('p', '', mode === 'solo' ? 'Pick your next game.' : 'Everyone moves to the new game together. No new code needed.'));
-    if (mode !== 'solo' && partyList(mode)) {
-      const n = el('button', 'night', 'Party night'); n.type = 'button'; n.append(el('small', '', 'Short rounds of every game, one after the other, with one running score.')); n.onclick = () => { closePick(); onPick('party'); }; inner.append(n);
+    const ways = el('div', 'ways'), way = (id, name, text) => { const n = el('button', 'night', name); n.type = 'button'; n.append(el('small', '', text)); n.onclick = () => { closePick(); onPick(id); }; ways.append(n); return n; };
+    let watch = 0;
+    if (mode !== 'solo') {      // there from the second player on, also when the phones are still coming in from the last game
+      const b = way('vote', 'Let everyone vote', 'Everybody picks on their own screen. The game with the most votes is next.'), look = () => { if (!b.isConnected && watch) clearInterval(watch); else b.style.display = canVote() ? '' : 'none'; };
+      look(); watch = setInterval(look, 500);
     }
+    if (mode !== 'solo' && partyList(mode)) way('party', 'Party night', 'Short rounds of every game, one after the other, with one running score.');
+    if (ways.firstChild) inner.append(ways);
     const list = el('div', 'gs'); inner.append(list);
     for (const g of games) {
       const b = el('button', 'g'), img = el('img'); b.type = 'button'; img.src = `/covers/${g.id}.jpg`; img.alt = '';
@@ -180,11 +271,25 @@
   for (const t of ['keydown', 'keyup']) addEventListener(t, (e) => {
     if (!box) return;
     e.stopImmediatePropagation();
-    if (t === 'keyup' || !closePick) return;
-    if (e.code === 'Escape') { e.preventDefault(); closePick(); }
+    if (t === 'keyup') return;
+    if (e.code === 'Escape' && closePick) { e.preventDefault(); closePick(); return; }
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
-    if (step) { e.preventDefault(); const bs = [...box.querySelectorAll('button:not(:disabled)')]; bs[(bs.indexOf(document.activeElement) + step + bs.length) % bs.length].focus(); }
+    if (step) { e.preventDefault(); focusStep(step); }
   }, true);
+  function focusStep(step) { const bs = [...box.querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent || b.getClientRects().length), i = bs.indexOf(document.activeElement); if (bs.length) bs[i < 0 ? 0 : (i + step + bs.length) % bs.length].focus(); }
 
-  window.CouchCoop = { get party() { return party && { round: party.i + 1, rounds: party.list.length }; }, round, standings, games, pick, move, follow, lost, found, arrival, waiting: () => Date.now() < waitUntil, arrived: () => { waitUntil = 0; }, closePick: () => closePick && closePick() };
+  // and so do gamepads: the game sees none while the picker or a vote is open, nor until the buttons are let go
+  // (on the prototype: the intro puts its own on navigator, and takes it away again when it ends)
+  if (page === 'main' && window.Navigator?.prototype.getGamepads) {
+    const real = Navigator.prototype.getGamepads.bind(navigator); let held = false, was = 'open';
+    const read = () => { for (const p of real()) if (p?.connected) { const b = (i) => p.buttons[i]?.pressed, x = p.axes[0] || 0, y = p.axes[1] || 0; const k = b(0) ? 'a' : b(1) ? 'b' : b(15) || b(13) || x > 0.6 || y > 0.6 ? 'next' : b(14) || b(12) || x < -0.6 || y < -0.6 ? 'back' : p.buttons.some((q) => q.pressed) ? 'other' : ''; if (k) return k; } return ''; };
+    Navigator.prototype.getGamepads = () => { if (box) held = true; else if (held && !read()) held = false; return held ? [] : real(); };
+    setInterval(() => {
+      if (!box) { was = 'open'; return; }
+      const k = read(), fresh = k && !was; was = k; if (!fresh) return;     // 'open': what was held when it opened does not count
+      if (k === 'next') focusStep(1); else if (k === 'back') focusStep(-1); else if (k === 'a') { if (box.contains(document.activeElement)) document.activeElement.click(); } else if (k === 'b' && closePick) closePick();
+    }, 50);
+  }
+
+  window.CouchCoop = { get party() { return party && { round: party.i + 1, rounds: party.list.length }; }, round, standings, host: (r) => { room = r; }, player: (l) => { link = l; }, ballot, voted, games, pick, move, follow, lost, found, arrival, waiting: () => Date.now() < waitUntil, arrived: () => { waitUntil = 0; }, closePick: () => closePick && closePick() };
 })();

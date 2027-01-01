@@ -6,21 +6,22 @@
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
 {{robots}}<link rel="canonical" href="https://couchcoop.io{{path}}">
-<meta name="theme-color" content="#0f3b36">
+<meta name="theme-color" content="#17234f">
 <meta property="og:site_name" content="Couch Coop">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://couchcoop.io{{path}}">
 <meta property="og:image" content="https://couchcoop.io{{image}}">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icon.svg">
+{{imageSize}}<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/couch.svg">
+<link rel="preload" href="/fonts/jersey15.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/site.css">
 {{head}}</head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 <header>
-  <a class="mark" href="/"><img src="/icon.svg" alt="" width="40" height="40">Couch Coop</a>
+  <a class="mark" href="/"><img src="/couch.svg" alt="" width="42" height="42">Couch Coop</a>
   <nav aria-label="Main"><a href="/">Games</a>{{livelink}}<a href="/scores/">Leaderboards</a><a href="/friends/">Friends</a><a href="/account/" id="navAccount">Sign in</a></nav>
   <form action="/join/" class="join">
     <label for="topcode">Room code</label>

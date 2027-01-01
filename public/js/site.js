@@ -30,7 +30,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), pause = document.g
 export function covers() {
   const off = local.get('couchcoop.still', still.matches);
   for (const i of document.querySelectorAll('img[data-film]')) { const want = off ? i.dataset.still : i.dataset.film; if (i.getAttribute('src') !== want) i.src = want; }
-  if (pause) { pause.textContent = off ? 'Play covers' : 'Pause covers'; pause.setAttribute('aria-pressed', String(off)); }
+  if (pause) { (pause.querySelector('[data-word]') || pause).textContent = off ? 'Play covers' : 'Pause covers'; pause.classList.toggle('off', off); }
 }
 if (pause) pause.onclick = () => { local.set('couchcoop.still', !local.get('couchcoop.still', still.matches)); covers(); };
 still.addEventListener('change', covers); covers();

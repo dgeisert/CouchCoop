@@ -7,6 +7,7 @@
 //   submitScore(board, n)      saves a signed-in player's score. The boards are listed in games.json
 //   count(kind)                adds one to the day's number of 'room', 'seat' (a player joined), 'round' or 'move', if this visitor
 //                              said yes to counting
+//   report({ kind, text, about })   sends a player's bug report (couchkit/report.js has the form). Throws a message fit to show
 //   presence({ code, open, pub } | null)   what friends see. invite({ code }) shares the link and lets friends join
 (() => {
   const url = '__SUPABASE_URL__', key = '__SUPABASE_PUBLISHABLE_KEY__', { game, page } = document.currentScript.dataset;
@@ -64,6 +65,7 @@
       storeSave: (g, slot, data, rev) => rpc('save_store', { p_game: g, p_slot: slot, p_data: data, p_rev: rev }),
     } : null,
     submitScore, presence, invite, count,
+    report: url && '__BUGS__' ? async (r) => (await import('/js/report.js').catch(() => { throw new Error('That did not send. Try again in a moment.'); })).sendReport({ ...r, game, page, errors: recent }) : null,
   });
 
   // ------------------------------------------------------------------ counts and error reports
@@ -73,10 +75,11 @@
     fetch(url + '/rest/v1/rpc/couchcoop_' + fn, { method: 'POST', keepalive: true, headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: game, ...args }) }).catch(() => {});
   }
   function count(kind) { tellSite('count_play', { p_kind: kind }); }
-  const told = new Set();
+  const told = new Set(), recent = [];   // recent: kept in this page only, and sent only with a report the player sends
   /** The error's text and the file and line it came from. Quoted text and long numbers are left out: they could be something typed. */
   function report(text, at) {
     const what = `${page}: ${text}`.replace(/(["'`]).*?\1/g, '…').replace(/https?:\/\/\S*\/([\w.-]+)\S*?(:\d+)/g, '$1$2').replace(/https?:\S+/g, '…').replace(/\d{5,}/g, '…').slice(0, 220) + (at ? ` (${at})` : '');
+    if (!recent.includes(what)) { recent.push(what); if (recent.length > 5) recent.shift(); }
     if (told.size >= 10 || told.has(what)) return;
     told.add(what); tellSite('report_error', { p_what: what });
   }

@@ -1,6 +1,6 @@
 // One captain leads a squad into a fight.
 export default {
-  url: 'index.html?cam=33', seconds: 6, still: 3, crop: [130, 0, 756, 600], between: 6000,
+  url: 'index.html?cam=26&auto=film', seconds: 6, still: 3, crop: [139, 0, 836, 600], between: 6000,
   async play({ page, wait }) {
     await page.waitForSelector('#menu.ck-on', { timeout: 60000 });
     await page.click('#menu button:has-text("Multiplayer")'); await page.click('#menu button:has-text("Couch co-op")');
@@ -37,6 +37,8 @@ export default {
         s.setInput('a', inp);
       }, 30);
     });
-    await page.waitForFunction(() => (window.__sb.sim.groups.get('a') || []).length >= 5 && window.__foes().filter((f) => f.d < 12).length >= 3 && (window.__fight = true), null, { timeout: 120000, polling: 60 });
+    await page.waitForFunction(() => (window.__sb.sim.groups.get('a') || []).length >= 5 && window.__foes().filter((f) => f.d < 17).length >= 3 && (window.__fight = true), null, { timeout: 90000, polling: 60 });
+    // Robin has closed in, and no tree hides the fight (the camera looks from the south, so a tree hides what is north of it)
+    await page.waitForFunction(() => { const s = window.__sb.sim, L = s.byId.get(s.players.get('a').lead), near = window.__foes().filter((f) => f.d < 11); return L && near.length >= 2 && !s.M.trees.some((t) => Math.abs(t.x - L.x) < 9 && t.z > L.z - 9 && t.z < L.z + 9); }, null, { timeout: 45000, polling: 60 }).catch(() => console.warn("No clear spot this time: look at the result, and film again if a tree is in the way."));
   },
 };

@@ -30,6 +30,19 @@ create table if not exists public.couchcoop_errors (
   count integer not null default 1,
   primary key (day, game, what)
 );
+-- Bug reports that players send from a pause screen or a game's page. Nothing says who sent one. Kept for 180 days.
+-- Read them in the Table Editor, newest first, and tick `done` when one is dealt with.
+create table if not exists public.couchcoop_reports (
+  id      bigint generated always as identity primary key,
+  at      timestamptz not null default now(),
+  done    boolean not null default false,
+  game    text not null references public.couchcoop_games (id),
+  page    text not null check (page in ('main', 'phone', 'site')),
+  kind    text not null check (kind in ('stuck', 'controls', 'connection', 'looks', 'sound', 'other')),
+  what    text not null check (length(what) <= 1000),
+  details text not null check (length(details) <= 2000)   -- the moment in the game, the browser, the screen, the site's version, errors
+);
+create index if not exists couchcoop_reports_at on public.couchcoop_reports (at);
 -- A player. Made when they pick a name and confirm they are 13 or older. Deleting it deletes everything of theirs below.
 create table if not exists public.couchcoop_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -120,7 +133,7 @@ create table if not exists public.couchcoop_weeks (  -- each player's best of ea
 create index if not exists couchcoop_weeks_rank on public.couchcoop_weeks (game, board, week, cheat, score desc, at);
 
 do $$ declare t text; begin
-  foreach t in array array['games', 'plays', 'profiles', 'saves', 'friends', 'presence', 'boards', 'scores', 'weeks', 'asks', 'errors'] loop
+  foreach t in array array['games', 'plays', 'profiles', 'saves', 'friends', 'presence', 'boards', 'scores', 'weeks', 'asks', 'errors', 'reports'] loop
     execute format('alter table public.couchcoop_%s enable row level security', t);
     execute format('revoke all on public.couchcoop_%s from public, anon, authenticated', t);
   end loop;
@@ -166,6 +179,18 @@ begin
   if (select count(*) from public.couchcoop_errors where day = today) >= 300 then return; end if;   -- enough to look at for one day
   delete from public.couchcoop_errors where day < today - 90;
   insert into public.couchcoop_errors (game, what) values (p_game, w) on conflict (day, game, what) do update set count = public.couchcoop_errors.count + 1;
+end $$;
+
+-- A player's bug report. Email addresses and long numbers are taken out, in case someone types theirs.
+create or replace function public.couchcoop_send_report(p_game text, p_page text, p_kind text, p_text text, p_details text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare w text := left(trim(coalesce(p_text, '')), 1000);
+begin
+  w := regexp_replace(regexp_replace(w, '[^[:space:]@]+@[^[:space:]@]+', '…', 'g'), '[+]?[0-9][0-9 ().-]{6,}[0-9]', '…', 'g');
+  delete from public.couchcoop_reports where at < now() - interval '180 days';
+  if (select count(*) from public.couchcoop_reports where at > now() - interval '1 day') >= 300 then raise exception 'We have a lot of reports today. Please try again tomorrow.'; end if;
+  insert into public.couchcoop_reports (game, page, kind, what, details) values (p_game, p_page, p_kind, w, left(coalesce(p_details, ''), 2000));
+exception when check_violation or foreign_key_violation or not_null_violation then raise exception 'That report cannot be sent.';
 end $$;
 
 -- ------------------------------------------------------------------------------------------------ the player
@@ -389,7 +414,7 @@ do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'couchcoop\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.name not like 'couchcoop\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
-    if f.name in ('couchcoop_count_play', 'couchcoop_report_error', 'couchcoop_leaderboards') then execute format('grant execute on function %s to anon', f.sig); end if;
+    if f.name in ('couchcoop_count_play', 'couchcoop_report_error', 'couchcoop_send_report', 'couchcoop_leaderboards') then execute format('grant execute on function %s to anon', f.sig); end if;
   end loop;
 end $$;
 

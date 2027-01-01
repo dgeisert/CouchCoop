@@ -1,15 +1,21 @@
 title: Couch Coop: party games with your phone as the controller
 description: Free party games for the big screen. Join with your phone, play online or on your own. No app and no account.
+class: home
 script: /js/home.js
 
-  <h1>Party games for the big screen. Your phone is the controller.</h1>
-  <p class="lead">Free to play, in your browser. No app to install and no account to make.</p>
-  <div class="find"><button type="button" class="quiet" id="pause">Pause covers</button></div>
-  <form class="find" role="search" id="find" {{find}}>
-    <label class="hide" for="q">Search games</label>
-    <input id="q" type="search" placeholder="Search games" autocomplete="off">
-    <div class="chips" role="group" aria-label="Filter games" id="filters">{{filters}}</div>
-    <label class="sort">Sort <select id="sort"><option value="picks">Our order</option><option value="new">Newest</option><option value="name">Name</option></select></label>
+  <section class="hero">
+    <div><h1>Party games for the big screen. Your phone is the controller.</h1>
+    <p class="lead">Free to play, in your browser. No app to install and no account to make.</p></div>
+    <div class="scene" role="img" aria-label="Four friends on a couch, playing on a big TV with their phones as controllers"><div class="tv" id="tv">{{tv}}</div><img src="/scene.png" alt="" width="320" height="200">{{pads}}</div>
+  </section>
+  <div class="low">
+  <form class="tools" role="search" id="find">
+    <h2>Choose a game</h2>
+    <label class="tool grow"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2zM7 7h1v1H7zM8 8h1v1H8zM9 9h1v1H9z"/></svg><span class="hide">Search games</span><input id="q" type="search" placeholder="Search games" autocomplete="off"></label>
+    <div class="drop"><button type="button" class="tool" id="cats" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0h4v4H0zM6 0h4v4H6zM0 6h4v4H0zM6 6h4v4H6z"/></svg><span class="word">Filters</span><b id="howmany" hidden></b><i class="arrow" aria-hidden="true"></i></button>
+      <div class="panel" id="filters" hidden>{{filters}}<button type="button" class="link" id="none2">Clear filters</button></div></div>
+    <label class="tool"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 1h10v2H0zM0 4h7v2H0zM0 7h4v2H0z"/></svg><span class="word">Sort</span><select id="sort"><option value="picks">Our order</option><option value="new">Newest</option><option value="name">Name</option></select><i class="arrow" aria-hidden="true"></i></label>
+    <button type="button" class="tool" id="pause"><svg class="stop" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0h3v10H1zM6 0h3v10H6z"/></svg><svg class="go" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0h2v10H1zM3 1h2v8H3zM5 2h2v6H5zM7 4h2v2H7z"/></svg><span class="word" data-word>Pause covers</span></button>
   </form>
   <p id="none" role="status" hidden>No game matches that. <button type="button" class="link" id="clear">Show all games</button></p>
   <div class="games" id="games">
@@ -22,3 +28,4 @@ script: /js/home.js
     <div><dt>Online</dt><dd>Host a game and send friends the code or a link. If you have to go, someone else becomes the host and the game goes on.</dd></div>
     <div><dt>Single player</dt><dd>Just you, on any computer. Your progress is kept for next time.</dd></div>
   </dl>
+  </div>

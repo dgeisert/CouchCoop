@@ -4,9 +4,9 @@
     "tagline": "Lead a whole squad into a snowball fight between up to four teams.",
     "about": ["Each player is a captain with a squad that follows them, packs snowballs and throws on command. Recruit lost kids, build up your numbers and take the field from the other teams.",
       "Pick a mode, two to four teams and a length. Computer captains fill the empty places, so it works with one player or eight."],
-    "features": ["Four modes: Snowball Fight, Capture the Flag, King of the Hill and Last Man Standing", "Two to four teams, with co-op groups inside a team", "Battles of 3, 5 or 8 minutes"],
+    "features": ["Four modes: Snowball Fight, Capture the Flag, King of the Hill and Last Man Standing", "All Together: everybody against the computer teams, over three battles that get harder", "Two to four teams, with co-op groups inside a team", "Battles of 3, 5 or 8 minutes"],
     "controls": [["Phone", "Left thumb moves, with buttons to throw and to pack snowballs"], ["Keyboard", "WASD moves, hold Space to aim and let go to throw, E packs a snowball"], ["Gamepad", "Left stick moves, A or RT throws, X or LT packs a snowball"]],
-    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Teams", "Action", "Winter"], "minutes": "3 to 8 minutes", "added": "2026-12-20",
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Teams", "Action", "Winter"], "minutes": "3 to 8 minutes", "kind": ["Co-op", "Versus"], "session": [3, 8], "best": [4, 8], "added": "2026-12-20",
     "boards": [
       { "id": "battle-3", "title": "3 minute battle", "unit": "points", "max": 1500 },
       { "id": "battle-5", "title": "5 minute battle", "unit": "points", "max": 2500 },
@@ -22,10 +22,10 @@
     "tagline": "Cook Christmas dinner together while the cats try very hard to help.",
     "about": ["The guests are on their way and the kitchen is a mess. Chop, boil and bake every dish on the menu and get it to the table before they arrive.",
       "The cats have other plans. Boop them off the counters, clean up after them and keep the house cozy to earn every star."],
-    "features": ["40 levels, from a small cottage to a big house", "Everyone cooks in the same kitchen, with up to eight chefs", "Your group's stars are kept for each set of friends you play with"],
+    "features": ["40 levels, from a small cottage to a big house, each with a new dish or one more cat", "The endless dinner: guests keep coming until the house is a mess", "Everyone cooks in the same kitchen, with up to eight chefs", "Your group's stars are kept for each set of friends you play with"],
     "controls": [["Phone", "Left thumb moves, one big button picks up, cooks and boops"], ["Keyboard", "WASD moves and E acts, or the arrow keys and Enter"], ["Gamepad", "Left stick moves, A acts"]],
-    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Cooking", "Family", "Winter"], "minutes": "2 to 6 minutes", "added": "2026-12-20",
-    "boards": [{ "id": "stars", "title": "Total stars", "unit": "stars", "max": 120, "weekly": false }],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Cooking", "Family", "Winter"], "minutes": "2 to 6 minutes", "kind": ["Co-op"], "session": [2, 6], "best": [2, 4], "added": "2026-12-20",
+    "boards": [{ "id": "stars", "title": "Total stars", "unit": "stars", "max": 120, "weekly": false }, {"id": "endless", "title": "Longest endless dinner", "unit": "dishes", "max": 2000}],
     "source": "../GraceChristmas/web"
   },
   {
@@ -33,11 +33,233 @@
     "tagline": "Fight through a dungeon of monsters, picking upgrades between rooms.",
     "about": ["Your hero fights by itself. You move, dodge and time your ability while hundreds of monsters close in from every side.",
       "Clear a room, pick an upgrade, choose the next door. Every floor ends with a boss, and every run unlocks something for the next one."],
-    "features": ["18 classes, each with a choice of abilities", "Build your hero on your own phone, down to the hat", "Your classes come with you to a friend's screen, and online"],
+    "features": ["Long runs, or a short one of about ten minutes that ends at a boss", "18 classes, each with a choice of abilities", "Build your hero on your own phone, down to the hat", "Your classes come with you to a friend's screen, and online"],
     "controls": [["Phone", "Left thumb moves, with buttons for dash and ability"], ["Keyboard", "WASD moves, Space dashes, E is your ability"], ["Gamepad", "Left stick moves, A dashes, X is your ability"]],
-    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action", "Dungeon"], "minutes": "10 to 40 minutes", "added": "2026-12-20",
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action", "Dungeon"], "minutes": "10 to 40 minutes", "kind": ["Co-op"], "session": [10, 40], "best": [1, 4], "added": "2026-12-20",
     "note": "The big screen needs WebGPU, a newer graphics feature: a computer with an up-to-date Chrome, Edge or Safari. Many TV browsers and older devices do not have it. Phones only need a browser","needs": "webgpu",
     "boards": [{ "id": "floor", "title": "Deepest floor", "unit": "floors", "max": 500 }, { "id": "kills", "title": "Most monsters in one run", "unit": "monsters", "max": 200000 }],
     "source": "../SurvivorCoopParty/export/itch"
+  },
+  {
+    "id": "dumplings", "prefix": "dc-", "title": "Dumplings Can't Climb",
+    "tagline": "Climb out of a sleeping giant's kitchen with noodle arms, bad balance and good friends.",
+    "about": ["Everybody is a dumpling with two noodle arms. Hang on to towels, noodles, drawers and each other, throw your friends up to where you cannot reach, and get everybody on to the plate at the top.", "Toasters launch you, hobs burn your bottom, and somebody has to carry the raw egg. Eighteen levels, and an endless climb away from rising soup."],
+    "features": ["Eighteen levels with 72 climbs and three stars each", "The Endless Pot: a new climb every time, with rising soup and shared lives", "Boost, swing, dangle and throw your friends"],
+    "controls": [["Phone", "Left thumb moves and climbs, with buttons to jump and to grab"], ["Keyboard", "WASD moves, Space jumps and throws, hold E to grab"], ["Gamepad", "Left stick moves, A jumps and throws, hold X to grab"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Physics", "Climbing"], "minutes": "3 to 10 minutes", "kind": ["Co-op"], "session": [3, 10], "best": [2, 4], "added": "2026-12-30",
+    "boards": [
+      {"id": "stars", "title": "Total stars", "unit": "stars", "max": 54, "weekly": false},
+      {"id": "climb", "title": "Highest endless climb", "unit": "metres", "max": 5000}
+    ],
+    "source": "../coop-goofy-climbing/web"
+  },
+  {
+    "id": "brass", "prefix": "ab-", "title": "All Hands on Brass",
+    "tagline": "One huge steamship. The orders are at one end, the levers at the other. Shout!",
+    "about": ["You are the crew of a steamship that is far too big. Somebody on the bridge reads \"Recalibrate the phlogiston manifold to 80%\", and the phlogiston manifold is two decks down and a long walk away. So shout, and hope that somebody is near it.", "Read, shout, climb, set, and pull the lever, before the order runs out. Cross up to five waters with codes, levers that two people pull together, leaks, fires, and a kraken who only wanted a bath.", "And when the bell rings for ALL HANDS, everybody jumps, winds, runs to the bow or stands very, very still. Every voyage brings other machines, in other places, with sillier names."],
+    "features": ["A whole steamship in 3D, cut open so that you see every deck", "Twenty-three kinds of stations: every voyage takes sixteen of them, and moves them around", "All-hands calls that nobody can sit out", "Word tiles for playing online without a voice call"],
+    "controls": [["Phone", "A stick to walk and climb, a button to hammer, and the machine where you stand"], ["Keyboard", "WASD or arrows walk and climb, Space hammers. Click the switches, or Q, E and Space"], ["Gamepad", "Left stick walks, L and R choose a switch, A presses it"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Party", "Family"], "minutes": "4 to 15 minutes", "kind": ["Co-op"], "session": [4, 15], "best": [4, 8], "added": "2026-12-30",
+    "note": "On one couch, everybody needs a phone",
+    "boards": [
+      {"id": "best", "title": "Best voyage", "unit": "points", "max": 2500},
+      {"id": "legs", "title": "Most waters crossed", "unit": "waters", "max": 100000, "weekly": false}
+    ],
+    "source": "../coop-talking-puzzle/web"
+  },
+  {
+    "id": "acorn-rangers", "prefix": "ar-", "title": "Acorn Rangers",
+    "tagline": "Squirrel rangers bounce, glide and stomp the smog out of the forest.",
+    "about": ["You are squirrel rangers in a forest that floats in the sky, and the Smog King is making a mess of it. Run, bounce and glide through 24 levels, from Sunny Grove to the top of Smog Mountain.", "Bounce off a friend's head to get higher, swap powers with each other, and pop the bubble of anyone who fell. Nobody is out for good."],
+    "features": ["24 levels in four worlds, with 57 timing puzzles and four boss fights", "Nine powers to find and share, from the Leaf Cape to the Log Mallet", "Three hidden sprouts in every level"],
+    "controls": [["Phone", "Left thumb moves, with buttons to jump and to spin"], ["Keyboard", "WASD moves, Space jumps, E spins, or the arrow keys, Enter and right Shift"], ["Gamepad", "Left stick moves, A jumps, X spins"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Platformer", "Family"], "minutes": "1 to 3 minutes a level", "kind": ["Co-op"], "session": [1, 3], "best": [1, 4], "added": "2026-12-30",
+    "boards": [
+      {"id": "sprouts", "title": "Hidden sprouts", "unit": "sprouts", "max": 72, "weekly": false},
+      {"id": "levels", "title": "Levels finished", "unit": "levels", "max": 24, "weekly": false}
+    ],
+    "source": "../coop-3d-platformer/web"
+  },
+  {
+    "id": "not-raccoons", "prefix": "nr-", "title": "Definitely Not Raccoons",
+    "tagline": "Two raccoons. One trench coat. Perfectly normal human behaviour.",
+    "about": ["Two raccoons share a trench coat. One is the legs and does the walking. The other is the arms, takes the food and talks to people as a perfectly normal human would.", "The disguise keeps slipping. Fix the hat, the moustache and the tail before anybody looks, and get the food to the wagon before the suspicion meter is full."],
+    "features": ["20 levels with a story, for one coat or four", "Little games on your phone that put the disguise right", "Shopping lists: a finished level again, with other food to find and a time to beat", "Alone? A helper raccoon takes the other half of the coat"],
+    "controls": [["Phone", "Left thumb walks or points, one big button, and little games that fix the disguise"], ["Keyboard", "WASD walks or points, Space scurries or grabs, E fixes, Q swaps places"], ["Gamepad", "Left stick walks or points, A scurries or grabs, X fixes, Y swaps places"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Party", "Family"], "minutes": "2 to 5 minutes a level", "kind": ["Co-op"], "session": [2, 5], "best": [2, 4], "added": "2026-12-30",
+    "boards": [
+      {"id": "paws", "title": "Total paws", "unit": "paws", "max": 60, "weekly": false}
+    ],
+    "source": "../coop-not-raccoons/web"
+  },
+  {
+    "id": "rusty-zephyr", "prefix": "rz-", "title": "The Rusty Zephyr",
+    "tagline": "One airship. Too many levers. Nobody let go of the wheel.",
+    "about": ["You are the crew of a leaky airship with more jobs than hands. Steer, feed the boiler, load the guns, hold the shield and patch the holes, all while something is climbing aboard.", "Fly twelve voyages low over twelve lands, or see how far you get in the endless sky. Rescue castaways, guard a train, race a storm, and face Baron Rust's Dreadnought at the end."],
+    "features": ["Twelve voyages with three stars each, and four bosses", "Throw ammo and coal across the deck to whoever needs it", "Up to eight in the crew, and clockwork helpers for a small one"],
+    "controls": [["Phone", "Left thumb moves, steers and aims, with a big button to use and fire and a small one to dash, toss or leave"], ["Keyboard", "WASD moves, Space uses and fires, E dashes, tosses or leaves"], ["Gamepad", "Left stick moves, A uses and fires, X dashes, tosses or leaves"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action"], "minutes": "1 to 7 minutes a voyage", "kind": ["Co-op"], "session": [1, 7], "best": [3, 6], "added": "2026-12-30",
+    "boards": [
+      {"id": "voyage", "title": "Best voyage", "unit": "points", "max": 9999},
+      {"id": "stars", "title": "Total stars", "unit": "stars", "max": 36, "weekly": false},
+      {"id": "rings", "title": "Endless flight", "unit": "rings", "max": 2000}
+    ],
+    "source": "../coop-team-airship/web"
+  },
+  {
+    "id": "snailkeep", "prefix": "sk-", "title": "Snailkeep",
+    "tagline": "Build, upgrade and hold the little castle on the giant snail.",
+    "about": ["A giant snail has fallen asleep with a castle on its back, and hungry hordes are coming down every road to nibble it. Run your hero from place to place, choose what to build, and hold on wave after wave.", "Freeze them, burn them, roll boulders at them, or let lightning jump from one to the next. Call badgers, squirrels and hedgehogs to follow you or to stand and fight, and choose what your own corner of town makes: coins, troops or upgrades."],
+    "features": ["Six lands with their own roads, four bosses and an endless mode", "A choice of two or three at every place and every upgrade", "Four heroes, and troops that follow you or hold a spot"],
+    "controls": [["Phone", "Left thumb moves. One big button builds, one small button calls or places your troops"], ["Keyboard", "WASD moves, Space builds, E calls or places your troops"], ["Gamepad", "Left stick moves, A builds, X calls or places your troops"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Strategy", "Tower defence"], "minutes": "5 to 10 minutes", "kind": ["Co-op"], "session": [5, 10], "best": [2, 4], "added": "2026-12-31",
+    "boards": [
+      {"id": "stars", "title": "Total stars", "unit": "stars", "max": 18, "weekly": false},
+      {"id": "wave", "title": "Highest endless wave", "unit": "waves", "max": 99}
+    ],
+    "source": "../coop-caravan/web"
+  },
+  {
+    "id": "trundle", "prefix": "tt-", "title": "Trundle Trail",
+    "tagline": "Load the wagon, guard it on the road, and trade your way to the edge of the map.",
+    "about": ["You are caravan guards with something to sell. You start on the road, with a wagon full of what the next town needs. Then fill it where goods are cheap, pick a road, and bring everything safely to a town that wants it.", "The road has other plans. Bandits climb on and run off with crates, slimes bounce at the wheels, trees lie across the way, and the wagon gets stuck in the mud. Knock them over, grab the crate, push, and mend.", "Better wheels open new lands, and new lands pay better: from the meadows of Turnip Hollow through autumn woods, coast, bog, desert, snow and fire to Moonwell, at the edge of the map. Your caravan is saved, so you can carry on another day."],
+    "features": ["Eight lands, nine towns and fourteen roads", "Sword, bow, hammer or staff: change it in any town", "Five big beasts who think the road is theirs", "Level up on the road: 32 upgrades, eight for each weapon", "Your caravan is saved, and grows from evening to evening", "Playing alone? Biscuit the dog comes along"],
+    "controls": [["Phone", "A stick to walk, a button to hit, a button for your special move, and shops on your own screen"], ["Keyboard", "WASD with Space and E, or arrows with Enter and Shift: two can share it"], ["Gamepad", "Left stick walks, A hits, X is your special move"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Adventure", "Family"], "minutes": "A few minutes a road, or a whole evening", "kind": ["Co-op"], "session": [2, 60], "best": [2, 4], "added": "2026-12-31",
+    "boards": [
+      {"id": "worth", "title": "Richest caravan", "unit": "gold", "max": 10000000, "weekly": false},
+      {"id": "trips", "title": "Most roads travelled", "unit": "roads", "max": 100000, "weekly": false}
+    ],
+    "source": "../coop-caravan-trundle/web"
+  },
+  {
+    "id": "castle-clobber", "prefix": "cl-", "title": "Castle Clobber",
+    "tagline": "Fill your camp. Wait your turn. Send in the squires.",
+    "about": ["Set out your troops in a camp of twenty squares. Every time it is your turn, a copy of the whole camp marches down the road and picks a fight with the other side. Whoever loses their castle loses the battle.", "Gold is short: dig the mine for more later, or buy another grunt now. Play as humans, elves, orcs or dwarves, and study the Beast Pact to call great beasts: a phoenix, a faerie dragon, a war mammoth, a tortoise with a cannon."],
+    "features": ["Up to four against four, together or against each other", "Four peoples that each play their own way, with twelve troops and beasts and five studies of their own", "Send your teammates gold and troops", "The computer fills every empty seat, and keeps it close"],
+    "controls": [["Phone", "Your camp and your shop: tap a troop, then a square"], ["Keyboard and mouse", "Click a troop and a square, or WASD to choose and Space to build"], ["Gamepad", "Left stick chooses, A builds, X goes back or builds the same again"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Versus", "Co-op", "Strategy"], "minutes": "5 to 10 minutes a battle", "kind": ["Co-op", "Versus"], "session": [5, 10], "best": [2, 8], "added": "2026-12-31",
+    "boards": [
+      {"id": "fierce", "title": "Fierce computers beaten", "unit": "wins", "max": 100000, "weekly": false}
+    ],
+    "source": "../coop-castle-clobber/web"
+  },
+  {
+    "id": "wave-wars", "prefix": "ww-", "title": "Wave Wars",
+    "tagline": "One board, one big silly army. Build it together and stop the monsters.",
+    "about": ["Buy critters, put them on the board you all share, and watch your army fight a monster army on the other side of the brook. Three the same become one stronger critter, and critters of the same type or family make each other better.", "Spare a bee for a friend who has two, put the bear in front, and cheer together when it gets close. Fifteen waves, a boss after every five, and an endless mode."],
+    "features": ["36 critters in six types and six families, each with its own skill: tornadoes, tidal waves, lava, lightning", "Everybody builds one army on one board", "Eight boards, some with ponds, some with tiles that make critters stronger", "Six bosses, and every wave has two versions: no game is like the last", "Three levels of difficulty and an endless mode"],
+    "controls": [["Phone", "Your shop and the board are on your phone: tap or drag"], ["Mouse", "Click or drag critters"], ["Keyboard", "WASD moves, Space chooses, E changes between board and shop"], ["Gamepad", "Left stick moves, A chooses, X changes between board and shop"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Strategy", "Auto-battler"], "minutes": "5 to 25 minutes", "kind": ["Co-op"], "session": [5, 25], "best": [1, 4], "added": "2026-12-31",
+    "boards": [
+      {"id": "best", "title": "Longest endless game", "unit": "waves", "max": 200},
+      {"id": "hard", "title": "Games won on Hard (10 waves or more)", "unit": "wins", "max": 100000, "weekly": false}
+    ],
+    "source": "../coop-wave-wars/web"
+  },
+  {
+    "id": "saddlewing", "prefix": "sw-", "title": "Saddlewing",
+    "tagline": "Pick a mount. Hold on to your hat. Mind the red.",
+    "about": ["Climb on a griffin, a little drake or a rather rude goose and fly through ten storybook lands, from Buttercup Meadow to the castle of the Thistle Queen. The mount knows the way: you steer, shoot, roll, and catch everything that shines.","The first flight takes a minute, the last one ten. There are gates to go on from, extra lives to find, and when somebody ends up in a bubble, a friend can fly in and pop it."],
+    "features": ["Eight mounts, each with its own shot and its own mighty power","Ten flights with forks in the road, one big scene each, and bosses with a trick of their own","The Endless Sky: choose the next land, share the eggs, and see how far you get","Everything red hurts, and everything else is good: easy to read, hard to put down"],
+    "controls": [["Phone","Stick to fly, one button to shoot, one to roll"],["Keyboard and mouse","WASD to fly, Space to shoot, E to roll"],["Gamepad","Left stick to fly, A to shoot, X to roll"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Co-op", "Action", "Shooter"], "minutes": "1 to 10 minutes a flight", "kind": ["Co-op"], "session": [1,10], "best": [1,4], "added": "2026-12-31",
+    "boards": [
+      {"id":"stars","title":"Total stars","unit":"stars","max":30,"weekly":false},
+      {"id":"score","title":"Best flight","unit":"points","max":100000},
+      {"id":"far","title":"Longest endless flight","unit":"metres","max":200000}
+    ],
+    "source": "../coop-rail-shooter/web"
+  },
+  {
+    "id": "captcha", "prefix": "cm-", "title": "Captcha Me If You Can",
+    "tagline": "Somebody at this party is an AI. Everybody says it is not them.",
+    "about": ["The lab is throwing a party for humans only, and a few machines have dressed up and come along. Your phone holds a card only you may see: who you are, what you can do, and what you found out last night. Talk, bluff, accuse, vote, and unplug every AI before the upload is done.","Everybody stands on a ring of glowing pads on the big screen, and the ring matters: your neighbours, the number of steps between you and the special pads decide what each power can see and do."],
+    "features": ["32 roles, each with a power of its own, for humans, glitched humans and AIs","The ring on the big screen: choose your place, because who stands next to you matters","Your card is hidden until you hold it, and every phone looks and moves alike, so nobody can tell by peeking","Unplugged? You still talk, and keep one last vote","Three parties, from a gentle first evening to complete chaos. Stand-ins fill the empty seats"],
+    "controls": [["Phone","Hold the card to read it, tap to choose, stick to walk"],["Keyboard and mouse","Online or alone: WASD to walk, click a player to choose"],["Gamepad","Online or alone: left stick to walk, D-pad and Y for your card"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Party", "Social deduction", "Bluffing"], "minutes": "About 10 to 25 minutes a game", "kind": ["Versus"], "session": [10,25], "best": [5,8], "added": "2026-12-31",
+    "boards": [
+      {"id":"wins","title":"Games won","unit":"wins","max":100000,"weekly":false},
+      {"id":"roles","title":"Different roles played","unit":"roles","max":32,"weekly":false}
+    ],
+    "source": "../coop-captcha-me-if-you-can/web"
+  },
+  {
+    "id": "little-big-hunt", "prefix": "lh-", "title": "Little Big Hunt",
+    "tagline": "Tiny hunters. Enormous weapons. Even bigger monsters.",
+    "about": ["Pick a fox, a rabbit, a bear or a frog, hand them a butter knife twice their size, and run, dash, slide and bounce through six storybook lands. Every monster has a trick of its own: sheep that sneeze themselves bald, bees that drop flowerpots, crabs who live in teapots.","At the end of every land waits something much bigger: a beetle knight, a spider who only wants to knit, a sand worm, a crab wearing a ship, an owl who is up far too late, and the grumpy dragon on the Kettle Throne."],
+    "features": ["Four very different weapons, seven charms, and movement that is fun by itself: dash, long jump, wall jump, slide and bounce","Twelve hunts in six lands, with eighteen kinds of monsters","Six bosses, each with its own moves; whatever turns crimson is about to hurt","Hit what they throw straight back, and pop friends out of their bubbles"],
+    "controls": [["Phone","Stick to run, buttons to jump, attack and dash"],["Keyboard","WASD to run, Space to jump, J to attack, K to dash"],["Gamepad","Left stick to run, A to jump, X to attack, B to dash"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Co-op", "Action", "Platformer"], "minutes": "2 to 6 minutes a hunt", "kind": ["Co-op"], "session": [2,6], "best": [1,4], "added": "2026-12-31",
+    "boards": [
+      {"id":"stars","title":"Total stars","unit":"stars","max":36,"weekly":false},
+      {"id":"score","title":"Best hunt","unit":"points","max":20000}
+    ],
+    "source": "../coop-little-big-hunt/web"
+  },
+  {
+    "id": "grumblewick", "prefix": "gw-", "title": "Grumblewick",
+    "tagline": "Build a lantern village by day, hold it by night, and hunt what lives in the dark.",
+    "about": ["Grumblewick is a small village around a very big lantern, and the monsters would like it switched off. By day you walk about, put up walls and towers, train a little army and make every building better. By night they come down the roads.","Or go out first: call your troops, leave the light, and look for the twelve mini-bosses who live in the woods, the snow, the marsh and the ember lands. Those you do not find may bring themselves along on the last night, with the Grumble King."],
+    "features": ["Thirteen kinds of building with five levels each, and two ways to go from the third: a better village, not a bigger one","Nine kinds of troops to train, call and lead, and four heroes with a power of their own","Hordes of hundreds, fifteen kinds of monster, twelve mini-bosses with their own tricks and relics, and one very cross king","On a couch, your phone shows the woods when you go exploring, while the big screen stays with the village"],
+    "controls": [["Phone","Stick to walk, one button to build and use, one for your power, one to call your troops"],["Keyboard and mouse","WASD to walk, Space to build and use, E for your power, Q to call"],["Gamepad","Left stick to walk, A to build and use, X for your power, Y to call"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Co-op", "Strategy", "Tower defence"], "minutes": "10 to 30 minutes", "kind": ["Co-op"], "session": [10,30], "best": [2,4], "added": "2026-12-31",
+    "boards": [
+      {"id":"nights","title":"Longest endless game","unit":"nights","max":200},
+      {"id":"hunts","title":"Mini-bosses beaten","unit":"mini-bosses","max":12,"weekly":false}
+    ],
+    "source": "../coop-grumblewick/web"
+  },
+  {
+    "id": "queens-favour", "prefix": "qf-", "title": "Queen's Favour",
+    "tagline": "Charm the Queen. Outwit the court. Wear the crown.",
+    "about": ["Walk a fairytale kingdom of dragons, trolls and mermaids. Stop the needle, pull the catapult or flick the snail to move, and be the first to reach the Queen before she travels on.","After every round everybody plays a mini game, and your phone becomes something else each time: a treasure map, a blackboard, a griffin's reins, a cauldron. The Queen's last favours can still turn everything around."],
+    "features": ["12 mini games, each with its own way to use the phone","A board with shops, duels, items and a queen who never stays","Computer rivals fill the empty chairs, on three levels","Tournament: only the mini games"],
+    "controls": [["Phone","Your controller changes with every game, and shows you how"],["Mouse","Click and drag the panel at the side"],["Keyboard","WASD or arrows move and choose, Space and E act"],["Gamepad","Left stick moves and chooses, A and B act"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Party", "Versus", "Mini games"], "minutes": "12 to 25 minutes", "kind": ["Versus"], "session": [12,25], "best": [3,8], "added": "2026-12-31",
+    "boards": [
+      {"id":"best","title":"Most favours in one reign","unit":"favours","max":30}
+    ],
+    "source": "../coop-queens-favour/web"
+  },
+  {
+    "id": "hurry-scurry", "prefix": "hs-", "title": "Hurry Scurry",
+    "tagline": "A hundred tiny jobs, five seconds each. Tilt, shake, swipe, go!",
+    "about": ["Somebody wound the cuckoo clock far too tight. Now its little door flies open every few seconds and throws you into a job: hatch the egg, dry the dog, do not wake the owl, finish the jigsaw, land the pancake. One word tells you what to do. Then you have about five seconds.","Your phone is every tool in the house. Tilt it, shake it, swipe on it, wind it, turn it over, or do not move at all. The clock runs faster and faster, every fourth job is for all of you at once, and something very big waits at twelve."],
+    "features": ["118 little games: 105 for each player, 10 for the whole team and 3 bosses","Nine ways to play them: tap, hold, tilt, shake, swipe, drag, wind, turn over and keep perfectly still","Together with four shared hearts, or as rivals for points","Three minutes, six minutes, or endless","An album to fill, with three stars for every job, and practice for each one you have met"],
+    "controls": [["Phone","Tap, tilt, shake, swipe, drag or draw circles. Without tilting, a finger does it all"],["Mouse","Click, drag, swipe, rub and draw circles"],["Keyboard","WASD or arrows for directions, Space or Enter to tap"],["Gamepad","Stick for directions, A to tap"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Co-op", "Versus", "Party", "Family"], "minutes": "3 to 6 minutes", "kind": ["Co-op", "Versus"], "session": [3,6], "best": [2,6], "added": "2026-12-31",
+    "boards": [
+      {"id":"best","title":"Longest endless run","unit":"jobs","max":500},
+      {"id":"album","title":"Jobs in the album","unit":"jobs","max":105,"weekly":false}
+    ],
+    "source": "../coop-hurry-scurry/web"
+  },
+  {
+    "id": "bonk-brigade", "prefix": "bb-", "title": "Bonk Brigade",
+    "tagline": "Six small heroes. Eight stolen slices of cake. One very big bonk.",
+    "about": ["The Grump King has stolen the royal birthday cake, and his goblins have hidden the slices in eight lands. Pick a small hero with a large weapon and bonk your way along the road, from the Turnip Fields to the Castle in the Clouds.","Anyone can swing. The rest is timing: launch a goblin and keep it in the air, knock a hay bale back where it came from, get off the red marks before they go off, and help a friend up when they did not."],
+    "features": ["Six heroes, each with their own combo and a power that helps everybody","Eight lands with trouble of their own, and eight bosses who use it","Campfires with blessings to choose, and a big yellow lizard to ride","Endless Bonk: waves without end, a boss every sixth, and a board to climb"],
+    "controls": [["Phone","Stick to run, big button to bonk, one to jump, and a star for your power"],["Keyboard","WASD to run, F to bonk, Space to jump, E for your power"],["Gamepad","Left stick to run, X to bonk, A to jump, Y for your power"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Co-op", "Action", "Beat 'em up"], "minutes": "3 to 6 minutes a stage", "kind": ["Co-op"], "session": [3,6], "best": [2,4], "added": "2026-12-31",
+    "boards": [
+      {"id":"stars","title":"Total stars","unit":"stars","max":24,"weekly":false},
+      {"id":"score","title":"Best stage","unit":"points","max":200000},
+      {"id":"far","title":"Most waves in Endless Bonk","unit":"waves","max":500}
+    ],
+    "source": "../coop-bonk-brigade/web"
+  },
+  {
+    "id": "brinebound", "prefix": "bd-", "title": "Brinebound",
+    "tagline": "Sail, trade and fight your way across an ocean that is dreaming.",
+    "about": ["You are the crew of one ship, and there is always something to do. One of you steers, one runs for cannonballs, one mends the hole, and somebody has to throw the pirates out.","The ocean is huge and new each time: harbours that trade, strongholds to storm, wrecks, ruins, and four powers who all want something from you. Look at the chart and the journal on your own phone at any time, and set a mark where you want to go.","Three hundred years ago the sea came in one night, and seven lighthouses were already lit. Now they are going out. Your world is saved for everybody aboard, so you can find out why on another evening."],
+    "features": ["A whole ocean from a seed: eight seas, and hundreds of islands","Steer, load, fire, mend, pump and drop the anchor together","Serpents, a very worried kraken, and something larger","Four powers to trade with, work for or annoy","Your world is saved for everybody who was aboard","Playing alone? Two crabs help on deck"],
+    "controls": [["Phone","A stick to walk, one button for whatever you stand at, one to slash, and the chart and journal on your own screen"],["Keyboard","WASD with Space and E, or arrows with Enter and right Shift. M is the chart, J the journal"],["Gamepad","Left stick walks, A uses, X slashes. LB is the chart, Y the journal"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1,8], "tags": ["Co-op", "Adventure", "Family"], "minutes": "20 minutes, or a whole evening", "kind": ["Co-op"], "session": [20,120], "best": [2,6], "added": "2026-12-31",
+    "boards": [
+      {"id":"worth","title":"Richest ship","unit":"gold","max":10000000,"weekly":false},
+      {"id":"lights","title":"Most Lights lit","unit":"Lights","max":7,"weekly":false}
+    ],
+    "source": "../coop-brinebound/web"
   }
 ]

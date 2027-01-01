@@ -6,6 +6,7 @@ The site that hosts the games. Plain HTML and CSS; the build copies each game to
 npm start          # build, then http://localhost:8090 with its own relay
 npm run sql        # write supabase/setup.sql after changing games.json
 npm test           # also runs the database file in a small Postgres in memory
+npm run test:vote  # votes for the next game with simulated phones and online players (needs Google Chrome)
 npm run preview    # deploy to a private preview address on Vercel
 npm run deploy     # deploy to couchcoop.io
 ```
@@ -29,16 +30,28 @@ A game running on the site makes QR codes for the site by itself. couchcoop.ai a
 
 - `pages/` holds the pages (a few lines about the page, an empty line, then the content), `templates/` what surrounds them.
 - `games.json` is the only list of games. The front page, game pages, filters, sitemap, picker and leaderboards come from it.
+- `kind`, `session` and `best` in `games.json` make the filters for co-op or versus, session length and best player count. The groups they
+  fall into are in `tools/filters.mjs`; the search box finds the same words.
 - `public/` is copied as it is. `js/` has a script for each page; `switch.js` and `platform.js` are added to every game.
+- `public/intro/` has the Jamference intro. The build adds `intro.js` to every game's main page, where it plays over the game while
+  it loads. To change the intro, replace `jamference.mp4` and build. Games have nothing to do with it.
+- `skip` in `games.json` lists files of a game that are not published.
 - The build gives every page a security policy: only this site's scripts run, and pages may talk only to the relay and Supabase.
 - Public games are switched off by `PUBLIC_GAMES` in `../base-game/web/couchkit/util.js`. Set it to true and build to bring them back, in
   the games and here. The privacy text and terms then need their lines about public games again.
-- The front page shows its search box, filters and sort menu from ten games on (`MANY` in `tools/build.mjs`).
+- The front page's couch picture is `public/scene.png`, one picture pixel for each half art pixel. Its TV
+  screen is see-through: `js/home.js` plays the games' card films behind it in turn. Cards show `media/<id>/tile.webp`, the film of the
+  game at 627 x 450, so that it is sharp on fine screens; `tools/film.mjs` makes it with the cover.
+- The players, the couch and their phones are drawn by `tools/couch.mjs` (`node tools/couch.mjs` paints `scene.png` again). The build puts
+  the phones on the page as an SVG, and `site.css` moves the thumbs.
+- `public/share.jpg` (1200 x 630) is the picture for shared links to every page except the games' own. After adding games: `node tools/share.mjs`.
 - When the legal texts or what is stored changes, change `updated` in `site.json`. Fill in `ico` there once the company is registered.
 
 ## Add or update a game
 
-`../base-game/docs/PLATFORM.md` has the checklist, including the cover film. For Survivor Dungeon Co-op, run its
+The Controls pictures on a game's page come from the game's own `js/controls.js`; the build stops without it.
+
+`../base-game/docs/PLATFORM.md` has the checklist, including the animated gif (418 x 300) every game needs before it is published. For Survivor Dungeon Co-op, run its
 `tools/build-itch.sh` first: the site uses `export/itch`.
 
 ## Moving between games
@@ -50,6 +63,9 @@ another game with the same room code, in the same way of playing. In couch games
   lists what a game can call. `modes` in `games.json` decides which games are offered.
 - A main screen opens as `/play/<id>/index.html?room=CODE&host=couch` (or `online`, `solo`). A game must accept both.
 - Room codes stay the same because each game's rooms have their own prefix on the relay.
+- **Let everyone vote** in the same picker, once two people have joined: every phone and online player gets the list, and the main screen
+  counts. It takes 30 seconds, or 5 more once everyone has voted. A tie is drawn at random; if nobody votes, everyone stays. The
+  main screen itself has one vote, for whoever plays there with keys or gamepads. `npm run test:vote` tries it in real browsers.
 - **Party night** in the same picker plays short rounds of every game, twice round, with 5, 3, 2 and 1 points. The main screen's tab
   keeps the score.
 - A phone that was asleep during the move looks for its code in the other games and catches up.
@@ -80,6 +96,16 @@ for. Adding anything that tracks people means changing the popup and the legal p
 
 `couchcoop_plays` has a number for each game, day and kind (opened, joined, rooms, players, rounds, groups that went on to another
 game). `couchcoop_errors` has what broke, for 90 days. Look at both in Supabase's Table Editor.
+
+## Bug reports
+
+`"bugReports"` in `site.json` turns them on or off, with their lines in the Privacy Policy and Cookies page. Until `setup.sql` has been run
+for a new game, its reports are saved under the game `platform`, with the real name first in `details`.
+
+"Report a bug" is on every pause screen, on phones too, and on each game's page. The form is `couchkit/report.js`, and `js/report.js`
+sends it, without anything about who sent it. Read them in `couchcoop_reports` in the Table Editor: `at` is when, `page` is where
+(main screen, phone, or the site), and `details` has the moment in the game, the browser, the site's version and recent errors.
+Tick `done` when one is dealt with. They are deleted after 180 days, and at most 300 a day are taken.
 
 ## Set up once
 
