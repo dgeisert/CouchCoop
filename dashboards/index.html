@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- The Couch Coop statistics. Open this file in a browser (double-click it, or `npm run stats`). It is not part of the site: the build never
+     copies this folder. key.js (only on this computer) has the key; app.js asks Supabase and draws. Add ?example to the address for made-up data. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data:; connect-src https://*.supabase.co http://localhost:*; base-uri 'none'; form-action 'none'">
+<title>Couch Coop statistics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Couch Coop statistics</h1>
+  <nav id="tabs" aria-label="Dashboards"></nav>
+</header>
+<div id="bar"></div>
+<p id="say" role="status"></p>
+<main id="main"></main>
+<div id="tip" role="tooltip" hidden></div>
+<script src="games.js"></script>
+<script src="key.js"></script>
+<script src="example.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

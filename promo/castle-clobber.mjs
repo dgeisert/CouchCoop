@@ -1,0 +1,2 @@
+const play = (secs, opts = {}) => `(g, s) => { s.toLobby?.(); s.ph = 'lobby'; s.setOpts(${JSON.stringify({ size: 3, length: 'long', ...opts })}); s.start(); for (let i = 0; i < 30 * ${secs}; i++) s.step(1 / 30); }`;
+export default [{ name: 'battle', wait: 0, n: 4, gap: 1500 }, { name: 'early', stage: play(95), wait: 1500, n: 4, gap: 2500 }, { name: 'late', stage: play(400), wait: 1500, n: 4, gap: 2500 }];

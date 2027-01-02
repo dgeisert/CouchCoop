@@ -36,10 +36,12 @@ button:hover, .play:hover { background: #ffc964; } .quiet, .chip { background: v
 
 /* the front page */
 .home { padding: 0; } .hero, .low { padding-inline: max(var(--side), 50% - 656px); }
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 800px); overflow: hidden; } .hero > div { padding: clamp(24px, 5.8vw, 86px) 0 40px; } .hero h1 { margin-top: 0; min-width: 0; } .hero .lead { max-width: 22em; margin: 20px 0 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 800px); overflow-x: clip; clip-path: inset(-40px 0 0); } .hero > div { padding: clamp(24px, 5.8vw, 86px) 0 40px; } .hero h1 { margin-top: 0; min-width: 0; } .hero .lead { max-width: 22em; margin: 20px 0 0; }
 .hero > .scene { padding: 0; } .scene { position: relative; align-self: end; width: calc(100% + 34px); margin: 14px -34px -25px 0; } .scene > img { position: relative; display: block; width: 100%; height: auto; image-rendering: pixelated; }
 /* the films of the games play behind the picture, which has a hole where the screen is: 200 x 113 at 60, 8 of its 320 x 200, and a little more to go under the edges */
 .tv { position: absolute; left: 18.4%; top: 3.6%; width: 63.2%; height: 57.4%; overflow: hidden; background: var(--deep); } .tv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: 0; transition: opacity .5s; } .tv img.on { opacity: 1; }
+/* the label stands on the top edge of the TV's screen: over the frame, and the wall above it (.hero does not cut it off there) */
+.tvname { position: absolute; left: 16.25%; bottom: 96%; max-width: 80%; padding: .2em .7em .25em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; font: 400 clamp(22px, 2.4vw, 32px)/1.1 var(--pixel); color: var(--ink); background: var(--lamp); box-shadow: 0 4px 0 #0006; } .tvname:hover { background: #ffc964; }
 /* the players' phones (tools/couch.mjs): thumbs steer the stick and press the buttons. Each player has their own pace. Pause covers and less motion stop them */
 .pads { position: absolute; inset: 0; width: 100%; height: 100%; } .pads .lit { opacity: 0; }
 .pads .left, .pads .stick { animation: steer calc(3.6s + var(--n) * .5s) steps(2) calc(var(--n) * -1.3s) infinite; } .pads .right, .pads .lit { animation: press calc(2.8s + var(--n) * .3s) steps(2) calc(var(--n) * -.9s) infinite; } .pads .lit.a { animation-name: lit-a; animation-timing-function: step-end; } .pads .lit.b { animation-name: lit-b; animation-timing-function: step-end; }
@@ -95,7 +97,7 @@ main:not(.home) { background: #0b1130a6; border-top: 10px solid var(--deep); }
 details summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; } details .stack { margin-top: 14px; }
 
 footer { background: var(--night); padding-block: 26px 34px; font-size: 16px; color: var(--mute); } footer nav { gap: 10px 26px; } footer p { margin: 14px 0 0; }
-#cookies { position: fixed; z-index: 50; left: 20px; right: 20px; bottom: 20px; max-width: 620px; background: var(--deep); border-radius: 24px; padding: 20px 24px; box-shadow: 0 0 0 3px var(--lamp), 0 18px 50px #000c; font-size: 16px; } #cookies p { margin: 0 0 14px; } #cookies div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#cookies { position: fixed; z-index: 50; left: 20px; right: 20px; bottom: 20px; max-width: 620px; background: var(--deep); border-radius: 24px; padding: 20px 24px; box-shadow: 0 0 0 3px var(--lamp), 0 18px 50px #000c; font-size: 16px; } #cookies p { margin: 0 0 14px; } #cookies div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } #cookies > .link { margin-top: 12px; font-size: 16px; } #cookies .choose { grid-template-columns: 1fr; margin-top: 4px; } #cookies .choose[hidden] { display: none; } #cookies .choose .check { margin: 8px 0 0; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; z-index: 60; background: var(--cream); color: var(--ink); padding: 10px 16px; border-radius: 12px; } .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 1180px) { header { flex-wrap: wrap; } header nav { order: 3; } .mark { margin-right: auto; } header .join { margin: 0; } }
@@ -105,11 +107,12 @@ footer { background: var(--night); padding-block: 26px 34px; font-size: 16px; co
 @media (max-width: 1080px) { .tool .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 860px) { .tools h2 { font-size: 32px; margin-right: 0; } .tool .arrow { display: none; } .tool select { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; opacity: 0; } }
 @media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; } .hero > div:first-child { padding: 12px 0 0; } .hero .lead { max-width: none; margin-top: 12px; } .scene { width: calc(100% + 2 * var(--side)); max-width: 760px; margin: 18px calc(-1 * var(--side)) -3%; justify-self: center; }
+  .hero { grid-template-columns: 1fr; } .hero > div:first-child { padding: 12px 0 0; } .hero .lead { max-width: none; margin-top: 12px; } .scene { width: calc(100% + 2 * var(--side)); max-width: 760px; margin: 18px calc(-1 * var(--side)) -3%; justify-self: center; } .tvname { font-size: 18px; }
   .gamepage .top, .cols { grid-template-columns: minmax(0, 1fr); } .gamepage .top { padding-top: 24px; } .shots { grid-template-columns: repeat(3, 76vw); overflow-x: auto; }
   .liverow { grid-template-columns: auto 1fr auto; } .liverow img { width: 72px; } .liverow .count { grid-column: 2; text-align: left; } .liverow .count b, .liverow .count span { display: inline; margin-right: 8px; } .liverow .play { grid-row: 1 / 3; grid-column: 3; }
 }
 @media (max-width: 620px) {
+  .tvname { bottom: 94%; }
   body { font-size: 17px; } header { padding-block: 16px; gap: 12px; } header .join { width: 100%; } header .join input { flex: 1; width: 0; } header nav { width: 100%; font-size: 15px; } header nav a { flex: 1 1 auto; text-align: center; padding: 7px 8px; } h2 { font-size: 35px; }
   /* the title shares the line with four round buttons; the search one grows over the title while it is used */
   .tools { --b: 42px; --g: 6px; gap: var(--g); } .tools h2 { font-size: min(27px, 6.5vw); margin: 0 auto 0 0; } .tool { width: var(--b); height: var(--b); font-size: 16px; gap: 7px; padding: 0; justify-content: center; flex: none; } .grow { overflow: hidden; } .grow input { position: absolute; inset: 0; opacity: 0; } .grow:focus-within, .grow:has(input:not(:placeholder-shown)) { width: auto; flex: 1; padding: 0 12px; } .grow:focus-within input, .grow input:not(:placeholder-shown) { position: static; opacity: 1; } .tools:has(.grow:focus-within, .grow input:not(:placeholder-shown)) h2 { display: none; } #howmany { position: absolute; top: -7px; right: -5px; } .panel { right: calc(-2 * (var(--b) + var(--g))); padding: 14px 12px; columns: 2; column-gap: 6px; } .panel label { gap: 7px; padding: 7px 5px; font-size: 16px; }

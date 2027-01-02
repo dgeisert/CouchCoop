@@ -6,6 +6,8 @@ The site that hosts the games. Plain HTML and CSS; the build copies each game to
 npm start          # build, then http://localhost:8090 with its own relay
 npm run sql        # write supabase/setup.sql after changing games.json
 npm test           # also runs the database file in a small Postgres in memory
+npm run stats      # open the statistics on this computer (dashboards/index.html)
+npm run test:stats # a visitor, the counting and the dashboards, on this machine (needs Google Chrome)
 npm run test:vote  # votes for the next game with simulated phones and online players (needs Google Chrome)
 npm run preview    # deploy to a private preview address on Vercel
 npm run deploy     # deploy to couchcoop.io
@@ -30,6 +32,7 @@ A game running on the site makes QR codes for the site by itself. couchcoop.ai a
 
 - `pages/` holds the pages (a few lines about the page, an empty line, then the content), `templates/` what surrounds them.
 - `games.json` is the only list of games. The front page, game pages, filters, sitemap, picker and leaderboards come from it.
+  Its order is not what players see: the front page and its TV shuffle the games on every visit. The picker and the vote keep this order.
 - `kind`, `session` and `best` in `games.json` make the filters for co-op or versus, session length and best player count. The groups they
   fall into are in `tools/filters.mjs`; the search box finds the same words.
 - `public/` is copied as it is. `js/` has a script for each page; `switch.js` and `platform.js` are added to every game.
@@ -40,8 +43,10 @@ A game running on the site makes QR codes for the site by itself. couchcoop.ai a
 - Public games are switched off by `PUBLIC_GAMES` in `../base-game/web/couchkit/util.js`. Set it to true and build to bring them back, in
   the games and here. The privacy text and terms then need their lines about public games again.
 - The front page's couch picture is `public/scene.png`, one picture pixel for each half art pixel. Its TV
-  screen is see-through: `js/home.js` plays the games' card films behind it in turn. Cards show `media/<id>/tile.webp`, the film of the
-  game at 627 x 450, so that it is sharp on fine screens; `tools/film.mjs` makes it with the cover.
+  screen is see-through: `js/home.js` plays the games' card films behind it in turn. The label on top of the TV opens the game that is on. Cards show `media/<id>/tile.webp`, the film of the
+  game at 627 x 450, so that it is sharp on fine screens; `tools/film.mjs` makes it with the cover. The three pictures on a game's page,
+  `shot1-3.jpg`, are real play with a card of text over it: the words are in `promo/cards.mjs`, the pictures under them in `promo/play/`, and
+  `node tools/promo.mjs cards [id]` puts them together. To take new pictures of play, see the top of `tools/promo.mjs`.
 - The players, the couch and their phones are drawn by `tools/couch.mjs` (`node tools/couch.mjs` paints `scene.png` again). The build puts
   the phones on the page as an SVG, and `site.css` moves the thumbs.
 - `public/share.jpg` (1200 x 630) is the picture for shared links to every page except the games' own. After adding games: `node tools/share.mjs`.
@@ -91,11 +96,27 @@ Accounts are the Jamference project's own, so one account works on both sites. P
 
 ## Cookies
 
-Counting what gets played and error reports are optional, and wait for a yes. Everything else is needed for what the player asked
-for. Adding anything that tracks people means changing the popup and the legal pages first.
+Statistics and error reports are optional, and each waits for its own yes (the question is in `public/js/site.js`, the answer holds for half a
+year). Everything else is needed for what the player asked for. Counting anything new means it must fit what the popup and the legal pages
+say, or those change first, `couchcoop.choice` gets a new meaning, and everyone is asked again.
 
 `couchcoop_plays` has a number for each game, day and kind (opened, joined, rooms, players, rounds, groups that went on to another
 game). `couchcoop_errors` has what broke, for 90 days. Look at both in Supabase's Table Editor.
+
+## Statistics
+
+Open `dashboards/index.html` (double-click it, or `npm run stats`): overview, all games, one game, visitors, pages, accounts and health, straight
+from Supabase. "Example data" shows them with made-up numbers. The folder is never published.
+
+- `public/stats.js` is on every page, game and phone. It sends single facts to add up, such as "a visit from a phone". There is no visitor
+  number: the browser itself works out whether a visit is the first today, this week or ever, from `couchcoop.seen`, and sends only the answer.
+- `couchcoop_stats` has a total for each day, game, fact and answer. `couchcoop_count_stats` lists the facts it takes; others are ignored. 25 months are kept.
+- **Only people who said yes are counted**, and games never ask: someone who comes straight to a game or a phone controller by a link or QR code, and
+  never answered on the site, is not in the numbers. Accounts, scores and bug reports come from the database itself, and count everyone.
+- `dashboards/key.js` opens them. It is on this computer only, and git ignores it. The database has just its fingerprint, and the key opens nothing but these
+  totals, the errors and the bug reports. No secret Supabase key is needed. For another computer, copy the file there yourself. If it gets
+  out: `npm run stats:key -- --new`, then run `supabase/setup.sql`.
+- Anyone can send made-up numbers, as with every counter on the web. There is a limit to how many different ones a day can have.
 
 ## Bug reports
 

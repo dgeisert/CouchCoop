@@ -31,6 +31,18 @@ create table if not exists public.couchcoop_errors (
   count integer not null default 1,
   primary key (day, game, what)
 );
+-- Statistics, only from people who said yes (public/stats.js). Totals for each day, one fact at a time: there is no visitor number, no
+-- address and no time of day for a person, so two facts can never be joined into one visitor. game is '' for the site itself. Kept 25 months.
+create table if not exists public.couchcoop_stats (
+  day    date not null default (now() at time zone 'utc')::date,
+  game   text not null default '',
+  metric text not null,
+  key    text not null check (length(key) between 1 and 80),
+  n      bigint not null default 0,
+  primary key (day, game, metric, key)
+);
+-- The fingerprint (SHA-256) of the key that opens the dashboards on David's own computer. The key itself is never stored here.
+create table if not exists public.couchcoop_stats_key (hash text primary key check (hash ~ '^[0-9a-f]{64}$'));
 -- Bug reports that players send from a pause screen or a game's page. Nothing says who sent one. Kept for 180 days.
 -- Read them in the Table Editor, newest first, and tick `done` when one is dealt with.
 create table if not exists public.couchcoop_reports (
@@ -134,7 +146,7 @@ create table if not exists public.couchcoop_weeks (  -- each player's best of ea
 create index if not exists couchcoop_weeks_rank on public.couchcoop_weeks (game, board, week, cheat, score desc, at);
 
 do $$ declare t text; begin
-  foreach t in array array['games', 'plays', 'profiles', 'saves', 'friends', 'presence', 'boards', 'scores', 'weeks', 'asks', 'errors', 'reports'] loop
+  foreach t in array array['games', 'plays', 'profiles', 'saves', 'friends', 'presence', 'boards', 'scores', 'weeks', 'asks', 'errors', 'reports', 'stats', 'stats_key'] loop
     execute format('alter table public.couchcoop_%s enable row level security', t);
     execute format('revoke all on public.couchcoop_%s from public, anon, authenticated', t);
   end loop;
@@ -180,6 +192,80 @@ begin
   if (select count(*) from public.couchcoop_errors where day = today) >= 300 then return; end if;   -- enough to look at for one day
   delete from public.couchcoop_errors where day < today - 90;
   insert into public.couchcoop_errors (game, what) values (p_game, w) on conflict (day, game, what) do update set count = public.couchcoop_errors.count + 1;
+end $$;
+
+-- ------------------------------------------------------------------------------------------------ statistics
+-- p_items: [[game, metric, key, n], ...] from one page. Anything not on the list below is ignored. `most` is how many different keys a
+-- game may have in a day; later ones are added up as 'other', so nobody can fill the table.
+create or replace function public.couchcoop_count_stats(p_items jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'utc')::date; i record; k text; land text;
+begin
+  if jsonb_typeof(p_items) is distinct from 'array' or length(p_items::text) > 12000 then return; end if;
+  land := upper(coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'cf-ipcountry', ''));   -- the country Supabase's network says; the address is not kept
+  if land !~ '^[A-Z]{2}$' or land = 'XX' then land := 'unknown'; end if;
+  for i in
+    with known (metric, most, top) as (values
+      ('visit', 2, 1), ('people', 3, 1), ('back', 8, 1), ('cohort', 60, 1), ('when', 168, 1), ('hour', 24, 1), ('entry', 100, 1), ('view', 100, 20), ('flow', 600, 20),
+      ('deep', 8, 1), ('source', 200, 1), ('campaign', 100, 1), ('device', 8, 1), ('os', 12, 1), ('browser', 12, 1), ('screen', 8, 1), ('lang', 60, 1),
+      ('pagestay', 400, 1), ('scroll', 400, 1), ('click', 80, 20), ('search', 4, 20), ('filter', 60, 20), ('sort', 6, 20), ('join', 4, 20), ('load', 20, 1), ('lcp', 8, 1),
+      ('start', 12, 1), ('moved', 60, 1), ('mode', 6, 5), ('secs', 6, 3600), ('stay', 12, 1), ('rounds', 12, 1), ('group', 16, 1), ('input', 6, 1), ('fps', 40, 1),
+      ('next', 6, 5), ('phone', 12, 1), ('phonestay', 12, 1), ('trouble', 6, 5)),
+    sent as (
+      select e ->> 0 as game, e ->> 1 as metric, e ->> 2 as key, e ->> 3 as n from jsonb_array_elements(p_items) with ordinality x (e, at) where at <= 100 and jsonb_typeof(e) = 'array'),
+    good as (
+      select s.game, s.metric, s.key, k.most, least(s.n::integer, k.top) as n from sent s join known k on k.metric = s.metric
+      where s.n ~ '^[1-9][0-9]{0,4}$' and s.key ~ '^[A-Za-z0-9:/>+._ -]{1,80}$' and (s.game = '' or exists (select 1 from public.couchcoop_games g where g.id = s.game and g.id <> 'platform'))
+      union all
+      select '', 'country', land, 300, 1 from sent where metric = 'visit' and game = '')
+    select game, metric, key, max(most) as most, sum(n) as n from good group by 1, 2, 3 order by 1, 2, 3      -- always in this order, so two pages at once cannot block each other
+  loop
+    update public.couchcoop_stats t set n = t.n + i.n where t.day = today and t.game = i.game and t.metric = i.metric and t.key = i.key;
+    if found then continue; end if;
+    k := case when (select count(*) from public.couchcoop_stats t where t.day = today and t.game = i.game and t.metric = i.metric) >= i.most then 'other' else i.key end;
+    insert into public.couchcoop_stats as t (game, metric, key, n) values (i.game, i.metric, k, i.n) on conflict (day, game, metric, key) do update set n = t.n + excluded.n;
+  end loop;
+  if random() < 0.01 then delete from public.couchcoop_stats where day < today - 760; end if;
+end $$;
+
+-- Everything the dashboards show (website/dashboards/), for the days p_from to p_to. Totals only: no names, emails, saves or friends of anyone.
+-- Opens only with the key whose fingerprint is in couchcoop_stats_key.
+create or replace function public.couchcoop_read_stats(p_key text, p_from date, p_to date) returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.couchcoop_stats_key where hash = encode(sha256(convert_to(coalesce(p_key, ''), 'UTF8')), 'hex')) then raise exception 'Wrong key.'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 800 then raise exception 'Not a valid range.'; end if;
+  return json_build_object(
+    'now', now(),
+    'since', (select min(day) from public.couchcoop_stats),
+    -- day by day: [day, game, metric, key, n]
+    'daily', (select coalesce(json_agg(json_build_array(day, game, metric, key, n)), '[]') from public.couchcoop_stats
+      where day between p_from and p_to and metric in ('visit', 'people', 'secs', 'start', 'phone', 'hour')),
+    'views', (select coalesce(json_agg(json_build_array(day, n)), '[]') from (select day, sum(n) as n from public.couchcoop_stats where day between p_from and p_to and metric = 'view' group by 1) x),
+    -- the whole range: [game, metric, key, n]
+    'totals', (select coalesce(json_agg(json_build_array(game, metric, key, n)), '[]') from (select game, metric, key, sum(n) as n from public.couchcoop_stats
+      where day between p_from and p_to and metric not in ('cohort', 'people', 'hour') group by 1, 2, 3) x),
+    -- who came back, whole history of the last half year: [week of the first visit + weeks later, n]
+    'cohorts', (select coalesce(json_agg(json_build_array(key, n)), '[]') from (select key, sum(n) as n from public.couchcoop_stats where metric = 'cohort' and day > p_to - 190 and day <= p_to group by 1) x),
+    'plays', (select coalesce(json_agg(json_build_array(day, game, kind, count)), '[]') from public.couchcoop_plays where day between p_from and p_to),
+    'errors', (select coalesce(json_agg(json_build_array(day, game, what, count) order by day desc, count desc), '[]') from (select * from public.couchcoop_errors where day between p_from and p_to order by count desc limit 1000) x),
+    'reports', (select coalesce(json_agg(json_build_object('at', at, 'done', done, 'game', game, 'page', page, 'kind', kind, 'what', what, 'details', details) order by at desc), '[]')
+      from (select * from public.couchcoop_reports where (at at time zone 'utc')::date between p_from and p_to order by at desc limit 500) x),
+    'players', json_build_object(
+      'total', (select count(*) from public.couchcoop_profiles),
+      'new', (select coalesce(json_agg(json_build_array(day, n)), '[]') from (select (created_at at time zone 'utc')::date as day, count(*) as n from public.couchcoop_profiles where (created_at at time zone 'utc')::date between p_from and p_to group by 1) x),
+      'active7', (select count(distinct user_id) from public.couchcoop_saves where at > now() - interval '7 days'),
+      'active30', (select count(distinct user_id) from public.couchcoop_saves where at > now() - interval '30 days'),
+      'now', (select count(*) from public.couchcoop_presence where at > now() - interval '90 seconds'),
+      'visible', (select count(*) from public.couchcoop_profiles where visible), 'asks', (select count(*) from public.couchcoop_profiles where asks),
+      'cheaters', (select count(*) from public.couchcoop_profiles where cheater),
+      'friendships', (select count(*) from public.couchcoop_friends where state = 'friends'), 'waiting', (select count(*) from public.couchcoop_friends where state = 'asked'), 'blocks', (select count(*) from public.couchcoop_friends where state = 'blocked'),
+      'games', (select coalesce(json_agg(json_build_array(game, n)), '[]') from (select game, count(distinct user_id) as n from public.couchcoop_saves where game <> 'platform' group by 1) x),
+      'variety', (select coalesce(json_agg(json_build_array(g, n)), '[]') from (select g, count(*) as n from (select count(distinct game) as g from public.couchcoop_saves where game <> 'platform' group by user_id) y group by 1) x)),
+    'boards', (select coalesce(json_agg(json_build_object('game', b.game, 'board', b.board, 'title', b.title, 'unit', b.unit, 'max', b.max_score, 'players', s.n, 'best', s.best, 'middle', s.middle, 'week', w.n) order by b.game, b.sort), '[]')
+      from public.couchcoop_boards b
+      left join lateral (select count(*) as n, max(score) as best, percentile_cont(0.5) within group (order by score) as middle from public.couchcoop_scores where game = b.game and board = b.board and not cheat) s on true
+      left join lateral (select count(*) as n from public.couchcoop_weeks where game = b.game and board = b.board and not cheat and week = date_trunc('week', now() at time zone 'utc')::date) w on true));
 end $$;
 
 -- A player's bug report. Email addresses and long numbers are taken out, in case someone types theirs.
@@ -415,7 +501,7 @@ do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'couchcoop\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.name not like 'couchcoop\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
-    if f.name in ('couchcoop_count_play', 'couchcoop_report_error', 'couchcoop_send_report', 'couchcoop_leaderboards') then execute format('grant execute on function %s to anon', f.sig); end if;
+    if f.name in ('couchcoop_count_play', 'couchcoop_report_error', 'couchcoop_send_report', 'couchcoop_leaderboards', 'couchcoop_count_stats', 'couchcoop_read_stats') then execute format('grant execute on function %s to anon', f.sig); end if;
   end loop;
 end $$;
 
@@ -444,6 +530,7 @@ insert into public.couchcoop_games (id) values
   ('hurry-scurry'),
   ('bonk-brigade'),
   ('brinebound'),
+  ('wildwake'),
   ('platform')   -- platform: hats, the same in every game
 on conflict do nothing;
 insert into public.couchcoop_boards (game, board, title, unit, max_score, sort, weekly) values
@@ -490,6 +577,11 @@ insert into public.couchcoop_boards (game, board, title, unit, max_score, sort, 
   ('bonk-brigade', 'score', 'Best stage', 'points', 200000, 2, true),
   ('bonk-brigade', 'far', 'Most waves in Endless Bonk', 'waves', 500, 3, true),
   ('brinebound', 'worth', 'Richest ship', 'gold', 10000000, 1, false),
-  ('brinebound', 'lights', 'Most Lights lit', 'Lights', 7, 2, false)
+  ('brinebound', 'lights', 'Most Lights lit', 'Lights', 7, 2, false),
+  ('wildwake', 'suns', 'Suns won', 'suns', 21, 1, false),
+  ('wildwake', 'animals', 'Fullest forest', 'animals', 600, 2, true)
 on conflict (game, board) do update set title = excluded.title, unit = excluded.unit, max_score = excluded.max_score, sort = excluded.sort, weekly = excluded.weekly;
+-- who may open the dashboards: the fingerprint of the key on David's computer (npm run stats:key)
+delete from public.couchcoop_stats_key;
+insert into public.couchcoop_stats_key (hash) values ('414477436fc6cd4e9271e10656fa72ace2a0312925093415b62cad875ac3066e');
 commit;

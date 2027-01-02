@@ -83,3 +83,18 @@ test('leaving deletes everything of the player\'s', async () => {
   for (const t of ['profiles', 'saves', 'scores', 'weeks', 'asks', 'presence']) assert.equal((await db.query(`select count(*)::int n from couchcoop_${t} where user_id = '${U.Ana}'`)).rows[0].n, 0, t);
   assert.equal((await as('Bob', 'friend_list')).friends.length, 0);
 });
+test('statistics: only known facts are added up, and only the key opens them', async () => {
+  await db.exec(`insert into couchcoop_stats_key values (encode(sha256('open sesame'), 'hex')) on conflict do nothing; set request.headers = '{"cf-ipcountry":"GB"}'`);
+  const send = (...items) => as(null, 'count_stats', JSON.stringify(items)), today = new Date().toISOString().slice(0, 10);
+  await send(['', 'visit', 'new', 1], ['', 'view', 'home', 2], ['snowball', 'secs', 'couch', 300], ['snowball', 'secs', 'couch', 99999], ['nogame', 'start', 'front page', 1], ['platform', 'start', 'front page', 1], ['', 'made-up', 'x', 1], ['', 'view', '<b>', 1], ['', 'view', 'home', -5], ['', 'view', 'home', 'lots'], ['', 'people', 'day', 50], 'junk', null);
+  await send(['', 'visit', 'returning', 1], ['', 'view', 'home', 1]);
+  const r = await as(null, 'read_stats', 'open sesame', today, today), of = (m) => [...r.daily.map((x) => x.slice(1)), ...r.totals].filter((x) => x[1] === m).map((x) => [x[0], x[2], x[3]]);
+  assert.deepEqual(of('view'), [['', 'home', 3]]); assert.deepEqual(of('country'), [['', 'GB', 2]]); assert.ok(of('secs').every((x) => x[2] === 3900)); assert.ok(of('people').every((x) => x[2] === 1));
+  assert.equal(of('start').length + of('made-up').length, 0); assert.equal(r.players.total >= 1, true); assert.ok(r.boards.length > 20); assert.ok(r.errors.length);
+  assert.ok(!/Bob|Cat|Eve/.test(JSON.stringify({ ...r, errors: 0, reports: 0 })), 'no player names');
+  for (const k of ['', 'wrong', null]) await assert.rejects(as(null, 'read_stats', k, today, today), /Wrong key/);
+  await db.exec('set role anon'); for (const t of ['stats', 'stats_key']) await assert.rejects(db.query(`select * from public.couchcoop_${t}`)); await db.exec('reset role');
+  for (let i = 0; i < 4; i++) await send(...Array.from({ length: 80 }, (_, j) => ['', 'source', `site${i * 80 + j}.example`, 1]));
+  const n = (await db.query("select count(*)::int n, sum(n)::int total from couchcoop_stats where metric = 'source'")).rows[0]; assert.ok(n.n <= 201, 'a day has a limit'); assert.equal(n.total, 320);
+  await send('not a list'); await as(null, 'count_stats', '{"a":1}'); await as(null, 'count_stats', JSON.stringify([['', 'view', 'x'.repeat(13000), 1]]));
+});

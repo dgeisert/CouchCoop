@@ -9,10 +9,13 @@
     "build": "node tools/build.mjs",
     "start": "RELAY=http://localhost:8090 node tools/build.mjs && node tools/serve.mjs 8090 --relay",
     "test": "node --test tools/*.test.mjs",
+    "test:stats": "node tools/stats.mjs",
     "test:vote": "RELAY=http://localhost:8090 node tools/build.mjs && node tools/vote.mjs",
     "deploy": "node tools/build.mjs && npx vercel deploy --cwd dist --prod",
     "preview": "node tools/build.mjs && npx vercel deploy --cwd dist",
-    "sql": "node tools/sql.mjs"
+    "sql": "node tools/sql.mjs",
+    "stats": "open dashboards/index.html",
+    "stats:key": "node tools/stats-key.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

@@ -1,0 +1,1 @@
+export default [{ name: 'wake', wait: 1800, n: 5, gap: 1100 }, { name: 'city', stage: `(g, s) => { s.setInput = () => {}; const own = s.step; s.step = (dt) => { own(dt); [...s.players.values()].forEach((p, i) => { p.x = -2 + i * 2.6; p.z = 12 + (i % 2) * 1.2; p.ui = null; }); }; }`, wait: 2500, n: 3, gap: 1500 }];

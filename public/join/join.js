@@ -13,8 +13,8 @@ async function find(raw) {
   // the relay sleeps when nobody is playing, so the first answer can take a few seconds
   const ask = (path) => fetch(RELAY + path, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
   try { let r = await ask('/api/find?code=' + code); if (r.status === 404) r = await ask('/api/rooms'); rooms = (await r.json()).rooms; }   // 404: a relay from before codes had their own lookup
-  catch (e) { $('text').textContent = 'The game server did not answer. Check your connection and try again.'; return; }
-  const found = findRooms(code, rooms, GAMES);
+  catch (e) { window.CCStats?.add('join', 'server did not answer', 1, ''); $('text').textContent = 'The game server did not answer. Check your connection and try again.'; return; }
+  const found = findRooms(code, rooms, GAMES); window.CCStats?.add('join', found.length ? 'found a game' : 'no such code', 1, '');
   if (found.length === 1) { location.replace(found[0].url); return; }
   $('text').textContent = found.length ? 'Two games are using that code. Which one is on your screen?' : `No game is open with the code ${code}. Check the letters on the main screen.`;
   $('choices').append(...found.map((g) => Object.assign(document.createElement('a'), { className: 'play', href: g.url, textContent: g.title })));

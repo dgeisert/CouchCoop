@@ -1,5 +1,6 @@
 // Builds the whole site into dist/: the pages in public/, plus a copy of each game in games.json at /play/<id>/.
 // The games' own folders are only read. dist/.vercel (the link to the Vercel project) is kept.
+import { CARDS } from '../promo/cards.mjs';
 import { cp, mkdir, readFile, readdir, rm, writeFile, access } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -8,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { pads } from './couch.mjs';
 import { COUNTS, KINDS, LENGTHS, checkFilters, countsOf, lengthsOf, wordsOf } from './filters.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = process.env.DIST || join(root, 'dist');   // DIST=/some/folder builds somewhere else, and leaves dist/ alone
 const games = JSON.parse(await readFile(join(root, 'games.json'), 'utf8'));
 const env = { ...parseEnv(await readFile(join(root, '.env.local'), 'utf8').catch(() => '')), ...process.env };
 const RELAY = env.RELAY || 'https://jamference-multi.fly.dev';   // RELAY=http://localhost:8090 tries everything on this machine: see npm start
@@ -51,7 +52,7 @@ for (const g of games) {
   else console.warn(`Warning: ${g.title} does not use couchkit, so it has no shared menu, saves or public games.`);
   const page = join(to, 'index.html'), html = await readFile(page, 'utf8');
   if (!html.includes('</head>')) fail(`${g.title}: index.html has no </head>.`);
-  const tag = (kind) => `${kind === 'main' ? '<script src="/intro/intro.js"></script>\n' : ''}<script src="/switch.js" data-game="${g.id}" data-page="${kind}"></script>\n<script src="/platform.js" data-game="${g.id}" data-page="${kind}"></script>\n`;   // must run before the game's scripts
+  const tag = (kind) => `${kind === 'main' ? '<script src="/intro/intro.js"></script>\n' : ''}<script src="/switch.js" data-game="${g.id}" data-page="${kind}"></script>\n<script src="/stats.js" data-game="${g.id}" data-page="${kind}"></script>\n<script src="/platform.js" data-game="${g.id}" data-page="${kind}"></script>\n`;   // must run before the game's scripts
   // playtest-bridge.js exists only in TrAIner's preview
   await writeFile(page, html.replace(/^.*playtest-bridge\.js.*\n/m, '').replace('</head>', `${tag('main')}</head>`));
   const pad = join(to, 'controller.html'), padHtml = await readFile(pad, 'utf8');
@@ -78,14 +79,14 @@ async function writePage(path, meta, body) {
 }
 const people = ([a, b]) => (a === b ? `${a}` : `${a} to ${b}`);
 const card = (g, n) => `    <article class="game${n ? '' : ' first'}" data-id="${g.id}" data-n="${n}" data-title="${esc(g.title)}" data-added="${g.added}" data-tags="${esc([...new Set([...g.kind, ...lengthsOf(g), ...countsOf(g), ...g.modes, ...g.tags])].join('|'))}" data-text="${esc([g.title, g.tagline, ...g.modes, ...g.tags, ...wordsOf(g)].join(' ').toLowerCase())}">
-      <a class="cover" href="/play/${g.id}/" tabindex="-1" aria-hidden="true"><img src="/media/${g.id}/tile-still.webp" data-still="/media/${g.id}/tile-still.webp" data-film="/media/${g.id}/tile.webp" alt="" width="418" height="300"${n > 3 ? ' loading="lazy"' : ''}></a>
+      <a class="cover" href="/play/${g.id}/" tabindex="-1" aria-hidden="true"><img src="/media/${g.id}/tile-still.webp" data-still="/media/${g.id}/tile-still.webp" data-film="/media/${g.id}/tile.webp" alt="" width="418" height="300" loading="lazy"></a>
       <span class="now" hidden></span>
       <div class="words"><h3><a href="/games/${g.id}/">${esc(g.title)}</a></h3>
       <p>${esc(g.tagline)}</p>
       <div class="end"><span class="facts">${people(g.players)} players</span><a class="details" href="/games/${g.id}/" aria-label="Details about ${esc(g.title)}">Details</a><a class="play" href="/play/${g.id}/" aria-label="Play ${esc(g.title)}">Play</a></div></div>
     </article>`;
 const tags = [...new Set(games.flatMap((g) => g.tags))].filter((t) => !KINDS.includes(t)).map((t) => [t, games.filter((g) => g.tags.includes(t)).length]).filter(([, n]) => n > 1 || games.length < 8).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t]) => t);
-const extra = { ...facts, pads: pads(), openhome: PUBLIC_GAMES ? '<section class="band" id="open" hidden><h2>Public games you can join now</h2><div id="live" class="live"></div><p><a href="/live/">See all public games</a></p></section>' : '', cards: games.map(card).join('\n'), tv: `<img class="on" src="/media/${games[0].id}/tile-still.webp" data-still="/media/${games[0].id}/tile-still.webp" data-film="/media/${games[0].id}/tile.webp" alt="">`, filters: [['Co-op or versus', KINDS, 'any'], ['Session length', LENGTHS.map(([t]) => t), 'any'], ['Best player count', COUNTS.map(([t]) => t), 'any'], ['Ways to play', ['Couch', 'Online', 'Single player']], ['Kinds of game', tags]].map(([name, list, any]) => `<fieldset${any ? ' data-any' : ''}><legend>${name}</legend>${list.map((t) => `<label><input type="checkbox" value="${esc(t)}"><span>${esc(t)}</span><small></small></label>`).join('')}</fieldset>`).join('') };
+const extra = { ...facts, pads: pads(), openhome: PUBLIC_GAMES ? '<section class="band" id="open" hidden><h2>Public games you can join now</h2><div id="live" class="live"></div><p><a href="/live/">See all public games</a></p></section>' : '', cards: games.map(card).join('\n'), tv: `<img class="on" src="/media/${games[0].id}/tile-still.webp" data-still="/media/${games[0].id}/tile-still.webp" data-film="/media/${games[0].id}/tile.webp" alt="">`, tvname: `<a class="tvname" id="tvname" href="/play/${games[0].id}/" aria-label="Play ${esc(games[0].title)}">${esc(games[0].title)}</a>`, filters: [['Co-op or versus', KINDS, 'any'], ['Session length', LENGTHS.map(([t]) => t), 'any'], ['Best player count', COUNTS.map(([t]) => t), 'any'], ['Ways to play', ['Couch', 'Online', 'Single player']], ['Kinds of game', tags]].map(([name, list, any]) => `<fieldset${any ? ' data-any' : ''}><legend>${name}</legend>${list.map((t) => `<label><input type="checkbox" value="${esc(t)}"><span>${esc(t)}</span><small></small></label>`).join('')}</fieldset>`).join('') };
 for (const f of (await readdir(join(root, 'pages'))).filter((x) => x.endsWith('.html'))) {
   const text = await readFile(join(root, 'pages', f), 'utf8'), cut = text.indexOf('\n\n');
   const meta = Object.fromEntries(text.slice(0, cut).split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
@@ -104,12 +105,14 @@ async function layout(g) {
 }
 for (const g of games) {
   const online = g.modes.includes('Online'), shots = (await readdir(join(root, 'public/media', g.id))).filter((f) => /^shot\d.*\.jpg$/.test(f)).sort();
+  // the words on the promo pictures (tools/promo.mjs), for who cannot see them
+  const says = (CARDS[g.id]?.cards || []).map((c) => `${c.title.join(' ')}. ${c.text}`.replace(/([.!?])\. /, '$1 '));
   const ld = { '@context': 'https://schema.org', '@type': 'VideoGame', name: g.title, description: g.tagline, url: `https://couchcoop.io/games/${g.id}/`, image: `https://couchcoop.io/covers/${g.id}.jpg`, genre: g.tags, gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', playMode: [...(g.players[1] > 1 ? ['MultiPlayer', 'CoOp'] : []), ...(g.modes.includes('Single player') ? ['SinglePlayer'] : [])], numberOfPlayers: { '@type': 'QuantitativeValue', minValue: g.players[0], maxValue: g.players[1] }, datePublished: g.added, offers: { '@type': 'Offer', price: 0, priceCurrency: 'GBP' }, publisher: { '@type': 'Organization', name: site.company } };
   await writePage(`/games/${g.id}/`, { title: `${g.title}: play free on Couch Coop`, description: g.tagline, image: `/covers/${g.id}.jpg`, script: '/js/gamepage.js', head: `<link rel="stylesheet" href="/couchkit/couchkit.css">\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` }, fill(gamePage, {
     layout: await layout(g), id: g.id, title: esc(g.title), tagline: esc(g.tagline), players: people(g.players), modes: esc(g.modes.join(', ')), minutes: esc(g.minutes), kind: esc(g.kind.join(' or ').replace('or V', 'or v')), best: people(g.best), tags: esc(g.tags.join(', ')), note: g.note ? `<p class="needs"${g.needs ? ` data-needs="${g.needs}"` : ''}><b>Before you start:</b> ${esc(g.note)}.</p>` : '',
     anyone: online && PUBLIC_GAMES ? '<button type="button" class="quiet" id="any">Play with anyone</button>' : '', live: online && PUBLIC_GAMES ? '<section><h2>Public games now</h2><div id="live" class="live"></div></section>' : '',
     about: g.about.map((p) => `<p>${esc(p)}</p>`).join(''), features: g.features.map((f) => `<li>${esc(f)}</li>`).join(''), controls: g.controls.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join(''),
-    shots: shots.map((f, i) => `<img src="/media/${g.id}/${f}" alt="${esc(g.title)}, picture ${i + 1}" width="960" height="540" loading="lazy">`).join(''),
+    shots: shots.map((f, i) => `<img src="/media/${g.id}/${f}" alt="${esc(g.title)}${says[i] ? ': ' + esc(says[i]) : `, picture ${i + 1}`}" width="960" height="540" loading="lazy">`).join(''),
     more: games.filter((x) => x !== g).map((x) => [x, x.tags.filter((t) => g.tags.includes(t)).length]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => `<a href="/games/${x.id}/"><img src="/media/${x.id}/cover.jpg" alt="" width="836" height="600" loading="lazy"><span>${esc(x.title)}</span></a>`).join('') }));
 }
 await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>https://couchcoop.io${p}</loc></url>`).join('\n')}\n</urlset>\n`);
@@ -118,6 +121,7 @@ await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nDisallow: /play/\nSite
 // ------------------------------------------------------------------------------------------------ values for the scripts
 const edit = async (f, fn) => writeFile(join(dist, f), fn(await readFile(join(dist, f), 'utf8')));
 await edit('platform.js', (s) => s.replace('__SUPABASE_URL__', url).replace('__SUPABASE_PUBLISHABLE_KEY__', key).replace("'__BUGS__'", BUGS));
+await edit('stats.js', (s) => s.replace('__SUPABASE_URL__', url).replace('__SUPABASE_PUBLISHABLE_KEY__', key));
 await edit('js/report.js', (s) => s.replace("'__BUGS__'", BUGS));
 const has = (g) => ({ couch: g.modes.includes('Couch'), online: g.modes.includes('Online'), solo: g.modes.includes('Single player') });
 const small = games.map((g) => ({ id: g.id, prefix: g.prefix, title: g.title, ...has(g) }));

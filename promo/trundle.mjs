@@ -1,0 +1,2 @@
+const road = (i, at, whe) => `(g, s) => { s.clearRoad(); Object.assign(s.co, { at: ${at}, whe: ${whe}, boss: [] }); s.setOut(${i}); }`;
+export default [{ name: 'wood', wait: 0, n: 6, gap: 1100 }, { name: 'snow', stage: road(8, 4, 5), wait: 6500, n: 5, gap: 1300 }, { name: 'fire', stage: road(10, 5, 5), wait: 6500, n: 5, gap: 1300 }, { name: 'town', stage: `(g, s) => { s.clearRoad(); s.co.at = 5; s.co.xp = 0; s.co.up = {}; s.co.coins = 640; s.enterTown(); for (const p of s.players.values()) p.ui = null; }`, wait: 3000, n: 2, gap: 1500 }];

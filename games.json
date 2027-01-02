@@ -15,7 +15,7 @@
       { "id": "flags", "title": "Flags captured", "unit": "flags", "max": 100000, "weekly": false },
       { "id": "hill", "title": "Longest hold of the hill", "unit": "points", "max": 5000 }
     ],
-    "source": "../snowball-fight/web"
+    "source": "../coop-snowball-fight/web"
   },
   {
     "id": "meowy", "prefix": "mc-", "title": "Meowy Christmas Dinner",
@@ -26,7 +26,7 @@
     "controls": [["Phone", "Left thumb moves, one big button picks up, cooks and boops"], ["Keyboard", "WASD moves and E acts, or the arrow keys and Enter"], ["Gamepad", "Left stick moves, A acts"]],
     "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Cooking", "Family", "Winter"], "minutes": "2 to 6 minutes", "kind": ["Co-op"], "session": [2, 6], "best": [2, 4], "added": "2026-12-20",
     "boards": [{ "id": "stars", "title": "Total stars", "unit": "stars", "max": 120, "weekly": false }, {"id": "endless", "title": "Longest endless dinner", "unit": "dishes", "max": 2000}],
-    "source": "../GraceChristmas/web"
+    "source": "../coop-meowy-christmas-dinner/web"
   },
   {
     "id": "survivor", "prefix": "cc-", "title": "Survivor Dungeon Co-op",
@@ -38,7 +38,7 @@
     "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Action", "Dungeon"], "minutes": "10 to 40 minutes", "kind": ["Co-op"], "session": [10, 40], "best": [1, 4], "added": "2026-12-20",
     "note": "The big screen needs WebGPU, a newer graphics feature: a computer with an up-to-date Chrome, Edge or Safari. Many TV browsers and older devices do not have it. Phones only need a browser","needs": "webgpu",
     "boards": [{ "id": "floor", "title": "Deepest floor", "unit": "floors", "max": 500 }, { "id": "kills", "title": "Most monsters in one run", "unit": "monsters", "max": 200000 }],
-    "source": "../SurvivorCoopParty/export/itch"
+    "source": "../coop-survivor-party/export/itch"
   },
   {
     "id": "dumplings", "prefix": "dc-", "title": "Dumplings Can't Climb",
@@ -117,7 +117,7 @@
       {"id": "stars", "title": "Total stars", "unit": "stars", "max": 18, "weekly": false},
       {"id": "wave", "title": "Highest endless wave", "unit": "waves", "max": 99}
     ],
-    "source": "../coop-caravan/web"
+    "source": "../coop-snailkeep/web"
   },
   {
     "id": "trundle", "prefix": "tt-", "title": "Trundle Trail",
@@ -261,5 +261,18 @@
       {"id":"lights","title":"Most Lights lit","unit":"Lights","max":7,"weekly":false}
     ],
     "source": "../coop-brinebound/web"
+  },
+  {
+    "id": "wildwake", "prefix": "wk-", "title": "Wildwake",
+    "tagline": "Little spirits wake a dead valley, one garden at a time.",
+    "about": ["The valley died under dust, rust and worse. Only one old tree is left, and it has just opened one eye. You are the small spirits who live in its branches. Wake the ground, plant a garden, dig a pond, and the rabbits come home.", "Rabbits eat berries and get rid of the dust. Squirrels take scrap apart. Beavers filter the sludge, foxes eat poison, and deer sing the blight away. But every new neighbour is hungry, thirsty and a little particular, so where you plant matters as much as what. Fields need a gather point beside them, kitchens and workshops need the right goods within reach, and the finest things, a midsummer feast or a thread of starlight, take a whole little district that fits together. Wander off in all directions if you like: the screen splits by itself, and the pantry stays shared."],
+    "features": ["A whole living city without a single house: 33 plants, ponds, gather points, workshops and homes in all shapes, which you turn and fit together", "Chains of goods up to five steps deep, from berries and twigs to starlight", "Five kinds of animals that work, eat, nap and play, and want more as their families grow", "Seven valleys from a quarter of an hour to a whole evening and more, saved on the way, so you can carry on another day", "One pantry for everybody, and a screen that splits only when you wander apart", "Cosy for growing in peace, stormy for smog and grimelings at night"],
+    "controls": [["Phone", "Stick to walk, one button to pulse, plant and choose, one to dash and go back, one to build and turn"], ["Keyboard", "WASD to walk, Space to pulse, plant and choose, E to dash and go back, R to build and turn"], ["Gamepad", "Left stick to walk, A to pulse, plant and choose, B to dash and go back, Y to build and turn"]],
+    "modes": ["Couch", "Online", "Single player"], "players": [1, 8], "tags": ["Co-op", "Strategy", "Building", "Family"], "minutes": "15 minutes to several hours", "kind": ["Co-op"], "session": [15, 300], "best": [2, 4], "added": "2027-01-01",
+    "boards": [
+      {"id": "suns", "title": "Suns won", "unit": "suns", "max": 21, "weekly": false},
+      {"id": "animals", "title": "Fullest forest", "unit": "animals", "max": 600}
+    ],
+    "source": "../coop-wildwake/web"
   }
 ]

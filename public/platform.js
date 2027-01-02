@@ -70,11 +70,12 @@
 
   // ------------------------------------------------------------------ counts and error reports
   // Only for people who said yes to it on the site (js/site.js). Totals for each day, with nothing about the visitor.
+  const stats = window.CCStats;
   function tellSite(fn, args) {
-    if (!url || get('couchcoop.choice') !== 'yes') return;
+    if (!url || !stats?.choice()[fn === 'report_error' ? 'errors' : 'plays']) return;
     fetch(url + '/rest/v1/rpc/couchcoop_' + fn, { method: 'POST', keepalive: true, headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: game, ...args }) }).catch(() => {});
   }
-  function count(kind) { tellSite('count_play', { p_kind: kind }); }
+  function count(kind) { tellSite('count_play', { p_kind: kind }); if (kind === 'round') stats?.round(); }
   const told = new Set(), recent = [];   // recent: kept in this page only, and sent only with a report the player sends
   /** The error's text and the file and line it came from. Quoted text and long numbers are left out: they could be something typed. */
   function report(text, at) {
@@ -85,6 +86,13 @@
   }
   addEventListener('error', (e) => { if (e.message) report(e.message, `${String(e.filename || '').split(/[?#]/)[0].split('/').pop()}:${e.lineno || 0}`); });
   addEventListener('unhandledrejection', (e) => { const r = e.reason; report(String(r?.message || r), /([\w.-]+\.\w+:\d+)/.exec(r?.stack || '')?.[1] || ''); });
+  // the statistics (stats.js) also want to know how the game is played: its room, and what the group does next
+  const CC = window.CouchCoop, around = (name, fn) => { const was = CC[name]; if (was) CC[name] = (...a) => { try { fn(...a); } catch (e) { /* never the game's problem */ } return was(...a); }; };
+  if (stats) {
+    around('host', (r) => stats.room(r)); if (page === 'main') around('player', () => stats.guest());
+    around('move', (id) => stats.add('next', id === 'vote' || id === 'party' ? id : 'picked')); around('invite', () => stats.add('next', 'invited friends'));
+    let gone = 0; around('lost', () => { if (Date.now() - gone > 60000) stats.add('trouble', 'main screen gone'); gone = Date.now(); });
+  }
   if (page !== 'main') return;
   if (window.CouchCoop.arrival) count('move');
   let left = 20;   // someone who stays 20 seconds is playing

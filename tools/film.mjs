@@ -12,11 +12,12 @@
 //   }
 // Writes to public/media/<id>/, all in the shape of a card on the front page (418 x 300):
 //   cover.gif 418 x 300 (every game needs one before it is published), tile.webp 627 x 450 (the card: sharp on fine screens too),
-//   cover.webp 836 x 600 (the game's page), the stills cover.jpg and tile-still.webp, and shot1-3.jpg.
+//   cover.webp 836 x 600 (the game's page), the stills cover.jpg and tile-still.webp, and shot1-3.jpg (not for a game with cards in promo/cards.mjs: tools/promo.mjs makes those).
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CARDS } from '../promo/cards.mjs';
 import { chromium } from 'playwright-core';
 
 const [id, site = 'http://localhost:8090'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname;
@@ -52,7 +53,7 @@ ff(...src, '-vf', `${fit},scale=627:450:flags=lanczos`, '-c:v', 'libwebp_anim', 
 ff('-i', join(out, 'cover.jpg'), '-vf', 'scale=627:450:flags=lanczos', '-c:v', 'libwebp', '-q:v', '88', join(out, 'tile-still.webp'));
 {
   const page = await open([1280, 720]);
-  for (let i = 1; i <= 3; i++) { await page.screenshot({ path: join(out, `shot${i}.jpg`), type: 'jpeg', quality: 84 }); await wait(film.between || 5000); }
+  if (!CARDS[id]) for (let i = 1; i <= 3; i++) { await page.screenshot({ path: join(out, `shot${i}.jpg`), type: 'jpeg', quality: 84 }); await wait(film.between || 5000); }
 }
 await browser.close();
 console.log(execFileSync('ls', ['-la', out]).toString());

@@ -1,7 +1,7 @@
-// Four of the game's own practice cooks (GraceChristmas/tools/bots.mjs) cook a dinner by the recipes and look after the cats.
+// Four of the game's own practice cooks (coop-meowy-christmas-dinner/tools/bots.mjs) cook a dinner by the recipes and look after the cats.
 import { readFile } from 'node:fs/promises';
 
-const bots = await readFile(new URL('../../GraceChristmas/tools/bots.mjs', import.meta.url), 'utf8');
+const bots = await readFile(new URL('../../coop-meowy-christmas-dinner/tools/bots.mjs', import.meta.url), 'utf8');
 
 export default {
   url: 'index.html', seconds: 7, still: 3, between: 7000, size: [1671, 1200], crop: [630, 245, 920, 660],

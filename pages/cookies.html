@@ -8,18 +8,33 @@ class: text
   <h2>Always on, because the site needs them</h2>
   <div class="scroll"><table>
     <tr><th>Name</th><th>What it is for</th><th>How long</th></tr>
-    <tr><td>couchcoop.choice, couchcoop.consent</td><td>Your choice on this page</td><td>Until you clear your browser</td></tr>
+    <tr><td>couchcoop.choice, couchcoop.consent</td><td>Your choice on this page, and the day you made it</td><td>We ask again after six months</td></tr>
     <tr><td>couchcoop-auth, couchcoop.me</td><td>Keeps you signed in, and shows your player name</td><td>Until you sign out</td></tr>
     <tr><td>couchcoop.save.*</td><td>Your progress in each game</td><td>Until you clear your browser or delete your data</td></tr>
     <tr><td>couchcoop.name, couchcoop.still, couchcoop.prefs</td><td>The name you typed, whether covers move, and settings such as large text and left-handed controls</td><td>Until you clear your browser</td></tr>
     <tr><td>couchcoop.pid, couchcoop.hat</td><td>A random number that tells which group of friends earned Meowy's stars together, and your hat</td><td>Until you clear your browser</td></tr>
     <tr><td>couchcoop.move, couchcoop.party, and room codes</td><td>Moves you between games with the same group</td><td>Until you close the tab</td></tr>
-    <tr><td>Names starting with ransom-save, or with a game's letters: sb., mc., cc., ar-, dc-, nr-, ab-, rz-, sk-, tt-, cl-, ww-</td><td>Settings inside each game, such as volume and your character's look</td><td>Until you clear your browser</td></tr>
+    <tr><td>Names starting with ransom-save, or with a game's letters: sb., mc., cc., ar-, dc-, nr-, ab-, rz-, sk-, tt-, cl-, ww-, sw-, cm-, lh-, gw-, qf-, hs-, bb-, bd-, wk-</td><td>Settings inside each game, such as volume your character's look, and the worlds you saved (such as Wildwake's forests)</td><td>Until you clear your browser</td></tr>
   </table></div>
   <h2>Only if you say yes</h2>
-  <p><b>Play counts.</b> When you have played a game for 20 seconds, we add one to that game's number for the day. We also count rooms opened, players who joined, rounds finished, and groups that went on to another game. We send only the name of the game and what is counted. Nothing extra is stored in your browser and we cannot tell it was you.</p>
-  <p><b>Error reports.</b> When a game breaks, we send the name of the game, the text of the error and the line of code it came from. We leave out anything in quotes, addresses and long numbers, in case they hold something you typed. We cannot tell it was you.</p>
+  <p>We ask two questions, and you can say yes to one and no to the other. Nothing below happens until you say yes. We ask again after six months, and whenever we want to do more than you agreed to.</p>
+  <p><b>Statistics.</b> We count how the site and the games are used, so that we know what to make better:</p>
+  <ul>
+    <li>visits, and whether it is a first visit or a return, and after how long</li>
+    <li>pages opened and in which order, how far and how long they are read, and the buttons, filters and sorting used. Not what you type</li>
+    <li>the website or campaign you came from, your language, and the kind of device, system, browser and window size, in broad groups</li>
+    <li>your country. The network that carries our data works it out from your internet (IP) address. We do not keep the address with the counts</li>
+    <li>for each game: how it was opened and for how long, rounds, group size, couch or online, phone, keys, mouse or gamepad, how fast it loads and runs, and what the group plays next</li>
+  </ul>
+  <p>Each of these is only added to a total for the day, such as "12 visits from phones". You get no number or label, so we cannot put two facts together, follow you, or tell it was you. We do not use the totals for adverts, and do not share them: only Supabase, the company that runs our database, holds them for us.</p>
+  <div class="scroll"><table>
+    <tr><th>Name</th><th>What it is for</th><th>How long</th></tr>
+    <tr><td>couchcoop.seen</td><td>The day you first came, and the day and time you last did, so that your browser can tell a new visit from a return. It is never sent; only the answer is, such as "came back after a week"</td><td>13 months, or until you say no</td></tr>
+    <tr><td>couchcoop.visit</td><td>How many pages this visit has had, and the last one</td><td>Until you close the tab, or say no</td></tr>
+  </table></div>
+  <p><b>Error reports.</b> When a game breaks, we send the name of the game, the text of the error and the line of code it came from. We leave out anything in quotes, addresses and long numbers, in case they hold something you typed. Nothing extra is stored in your browser, and we cannot tell it was you.</p>
 <!--bugs-->  <p>If you press <b>Report a bug</b> and send the form yourself, that report is sent whatever you chose here. The <a href="/privacy/">Privacy Policy</a> says what is in it.</p><!--/bugs-->
   <p>Your choice now: <b id="choice">not made yet</b>.</p>
   <p><button type="button" data-cookies>Change my choice</button></p>
-  <script type="module">const show = () => { const v = localStorage.getItem('couchcoop.choice') || (localStorage.getItem('couchcoop.consent') === 'no' ? 'no' : ''); document.getElementById('choice').textContent = v === 'yes' ? 'counts and error reports are allowed' : v === 'no' ? 'counts and error reports are off' : 'not made yet'; }; show(); addEventListener('consent', show);</script>
+  <p>If you say no later, counting stops at once and the two things above are removed from your browser. What was already added to the totals stays there, because we cannot tell which part was yours.</p>
+  <script type="module">const show = () => { const c = window.CCStats?.choice(); if (!c) return; document.getElementById('choice').textContent = !c.asked ? 'not made yet' : `statistics ${c.stats ? 'on' : 'off'}, error reports ${c.errors ? 'on' : 'off'}`; }; document.addEventListener('DOMContentLoaded', show); addEventListener('consent', show);</script>
